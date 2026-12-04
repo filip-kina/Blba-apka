@@ -3,1087 +3,1456 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <!-- PWA a Apple iOS Mobile tagy pro uložení na plochu -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Blbá aplikace">
-    <meta name="theme-color" content="#000000">
-    <meta name="description" content="Blbá aplikace – minimalistický tracker zodpovědné konzumace">
-    
-    <title>Blbá aplikace</title>
-    
-    <!-- Tailwind CSS -->
+    <title>Čísla, Barvy a Zvířátka</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Google Fonts (Raleway) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body, button, input, select {
-            font-family: 'Raleway', -apple-system, BlinkMacSystemFont, sans-serif;
-            font-variant-numeric: lining-nums tabular-nums;
+        :root {
+            --bg-linen: #F6F3EC;
+            --card-surface: #FDFBF7;
+            --ink: #242428;
+            --border-warm: #E6E0D6;
+            --muted-ink: #7A756C;
         }
 
-        body {
-            background-color: #000000;
-            color: #ffffff;
-            -webkit-user-select: none;
+        * {
+            box-sizing: border-box;
             user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
             -webkit-tap-highlight-color: transparent;
-            touch-action: pan-y;
-            overscroll-behavior-y: none;
+            touch-action: manipulation;
         }
 
-        /* Skrytí scrollbaru pro čistý nativní vzhled */
-        ::-webkit-scrollbar {
-            display: none;
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-linen);
+            color: var(--ink);
+            font-family: 'Outfit', sans-serif;
         }
 
-        /* Hmatová animace dlaždic */
-        .tile {
-            transition: transform 0.14s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.14s, border-color 0.14s;
-        }
-        .tile:active {
-            transform: scale(0.93);
-            background-color: #27272a;
-        }
-        
-        .danger-tile:active {
-            transform: scale(0.93);
-            background-color: rgba(127, 29, 29, 0.28);
+        /* Tactile Scandinavian Card Styling */
+        .game-card {
+            background-color: var(--card-surface);
+            border: 2px solid var(--border-warm);
+            box-shadow: 0 8px 24px -6px rgba(36, 36, 40, 0.06), 0 2px 6px -1px rgba(36, 36, 40, 0.04);
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        border-color 0.2s ease,
+                        box-shadow 0.2s ease,
+                        opacity 0.25s ease;
         }
 
-        /* Plynulé plnění denní nádoby */
-        .progress-bar-fill {
-            transition: width 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s ease;
+        .game-card:active:not(.card-locked) {
+            transform: scale(0.95);
         }
 
-        /* Animace vyskakovacích hlášek */
-        @keyframes toastIn {
-            from { opacity: 0; transform: translateY(-16px) scale(0.96); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
+        .card-correct {
+            border-color: #388659 !important;
+            box-shadow: 0 0 0 5px rgba(56, 134, 89, 0.18), 0 14px 30px -8px rgba(56, 134, 89, 0.22) !important;
+            animation: gentlePop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        @keyframes toastOut {
-            from { opacity: 1; transform: translateY(0) scale(1); }
-            to { opacity: 0; transform: translateY(-10px) scale(0.96); }
+
+        .card-wrong {
+            opacity: 0.45;
+            border-color: #D6CFC4 !important;
+            animation: softNudge 0.42s ease-in-out;
         }
-        .toast-enter {
-            animation: toastIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+        .card-reveal-target {
+            border-color: #E5AA27 !important;
+            box-shadow: 0 0 0 5px rgba(229, 170, 39, 0.24) !important;
         }
-        .toast-exit {
-            animation: toastOut 0.25s ease-in forwards;
+
+        @keyframes gentlePop {
+            0% { transform: scale(0.95); }
+            50% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes softNudge {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-7px); }
+            50% { transform: translateX(7px); }
+            75% { transform: translateX(-4px); }
+        }
+
+        /* Speaker subtle breathing wave while speaking */
+        .speaking-pulse {
+            animation: speakerPulse 1.1s infinite ease-in-out;
+        }
+
+        @keyframes speakerPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(36, 36, 40, 0.12); }
+            50% { transform: scale(1.06); box-shadow: 0 0 0 12px rgba(36, 36, 40, 0); }
+        }
+
+        /* Floating celebration shapes */
+        @keyframes floatConfetti {
+            0% { transform: translateY(20px) rotate(0deg) scale(0.7); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translateY(-90px) rotate(45deg) scale(1.05); opacity: 0; }
+        }
+
+        .celebration-shape {
+            animation: floatConfetti 1.8s ease-out forwards;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col relative pb-28">
+<body class="w-full h-full flex flex-col justify-between select-none">
 
-    <!-- Kontejner pro chytré vyskakovací hlášky (Toasts) -->
-    <div id="toast-container" class="fixed top-[max(8rem,calc(env(safe-area-inset-top)+6.8rem))] left-4 right-4 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
-
-    <!-- Fixní horní lišta: Název + Denní nádoba + Fyzio profil -->
-    <header class="fixed top-0 left-0 right-0 bg-black/85 backdrop-blur-xl z-40 border-b border-zinc-900 pt-[max(2.25rem,env(safe-area-inset-top))] pb-3.5 px-4">
-        <div class="max-w-md mx-auto">
-            <!-- Název aplikace a aktuální logický den -->
-            <div class="flex items-center justify-between mb-2.5">
-                <h1 class="text-lg font-extrabold tracking-tight text-white">Blbá aplikace</h1>
-                <span id="logical-date-label" class="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider"></span>
+    <!-- ===================================================================== -->
+    <!-- WELCOME / START OVERLAY (Unlocks iOS/Android Speech & AudioContext)   -->
+    <!-- ===================================================================== -->
+    <div id="start-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6" style="background-color: #F6F3EC;">
+        <div class="max-w-md w-full bg-[#FDFBF7] border-2 border-[#E6E0D6] rounded-[32px] p-8 sm:p-10 text-center shadow-sm">
+            <!-- Minimalist Geometric Bauhaus Emblem -->
+            <div class="flex items-center justify-center gap-3 mb-7">
+                <div class="w-11 h-11 rounded-full bg-[#D84A3A]"></div>
+                <div class="w-11 h-11 rounded-xl bg-[#2B6CB0] flex items-center justify-center text-[#FDFBF7] font-extrabold text-2xl">1</div>
+                <div class="w-11 h-11 bg-[#E5AA27]" style="clip-path: polygon(50% 6%, 96% 92%, 4% 92%);"></div>
             </div>
 
-            <!-- Řádek: Profil a počet drinků -->
-            <div class="flex justify-between items-center mb-2.5">
-                <button id="btn-open-profile" class="flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 active:scale-95 transition-all border border-zinc-800 rounded-full px-3 py-1.5 text-xs text-zinc-300">
-                    <i data-lucide="user" class="w-3.5 h-3.5 text-white"></i>
-                    <span id="profile-summary-badge" class="font-semibold">66 kg • Normální</span>
-                </button>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#242428] mb-2">
+                Čísla, Barvy a Zvířátka
+            </h1>
+            <p class="text-sm sm:text-base text-[#7A756C] font-medium mb-8 leading-relaxed">
+                Hravé poznávání v češtině a angličtině.<br>Zapněte prosím zvuk na tabletu.
+            </p>
 
-                <div class="flex items-center gap-2">
-                    <button id="btn-undo" class="hidden items-center gap-1 bg-zinc-900 active:scale-90 transition-transform border border-zinc-800 rounded-full px-2.5 py-1 text-[11px] font-medium text-zinc-400" title="Odebrat poslední záznam">
-                        <i data-lucide="undo-2" class="w-3 h-3"></i>
-                        <span>Zpět</span>
-                    </button>
-                    <div class="flex items-baseline gap-1">
-                        <span id="daily-count" class="text-xl font-bold text-white">0</span>
-                        <span class="text-xs font-medium text-zinc-500">drinků</span>
-                    </div>
-                </div>
-            </div>
+            <button id="start-btn" class="w-full py-4 px-8 rounded-2xl bg-[#242428] text-[#FDFBF7] text-lg sm:text-xl font-bold tracking-wide active:scale-95 transition-transform shadow-sm cursor-pointer">
+                Začít hrát
+            </button>
+        </div>
+    </div>
 
-            <!-- Vizuální Denní nádoba -->
-            <div class="h-3.5 w-full bg-zinc-900 rounded-full overflow-hidden border border-zinc-800 relative">
-                <!-- Orientační ryska rozumného limitu (5 drinků) -->
-                <div class="absolute top-0 bottom-0 left-[50%] w-px bg-zinc-700/70 z-20" title="Rozumný strop"></div>
-                <div id="daily-progress" class="progress-bar-fill h-full bg-white rounded-full relative z-10" style="width: 0%;"></div>
-            </div>
+    <!-- ===================================================================== -->
+    <!-- TOP NAVIGATION BAR (Level Badge, 10 Progress Dots, Speaker, Parent)   -->
+    <!-- ===================================================================== -->
+    <header class="w-full px-4 sm:px-8 pt-3 sm:pt-5 pb-2 flex items-center justify-between gap-3 shrink-0">
+        <!-- Level Pill -->
+        <div class="flex items-center gap-2.5 min-w-[96px] sm:min-w-[140px]">
+            <span id="level-badge" class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#EAE4D9] text-[#242428] text-xs sm:text-sm font-bold tracking-wide">
+                Level 1
+            </span>
+            <span id="lang-badge" class="hidden md:inline-block text-xs font-semibold text-[#7A756C] uppercase tracking-wider">
+                CZ + EN
+            </span>
+        </div>
 
-            <div class="flex justify-between items-center mt-1.5">
-                <span class="text-[10px] font-medium text-zinc-500 uppercase tracking-wider">Denní nádoba</span>
-                <span class="text-[10px] font-medium text-zinc-600 uppercase tracking-wider">Strop 5 drinků</span>
+        <!-- Center: Big Friendly Speaker Replay Button + 10 Minimalist Dots -->
+        <div class="flex flex-col items-center gap-2">
+            <button id="replay-btn" aria-label="Přehrát zadání znovu"
+                class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#FDFBF7] border-2 border-[#E6E0D6] flex items-center justify-center text-[#242428] shadow-sm active:scale-90 transition-transform cursor-pointer">
+                <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+            </button>
+
+            <!-- 10 Round Dots -->
+            <div id="progress-dots" class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Populated dynamically -->
             </div>
+        </div>
+
+        <!-- Right: Discreet Parent Settings Button -->
+        <div class="flex items-center justify-end min-w-[96px] sm:min-w-[140px]">
+            <button id="settings-btn" aria-label="Nastavení pro rodiče"
+                class="w-11 h-11 rounded-2xl bg-transparent hover:bg-[#EAE4D9]/60 active:scale-95 flex items-center justify-center text-[#7A756C] transition-colors cursor-pointer">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </button>
         </div>
     </header>
 
-    <!-- Hlavní obsah: Minimalistické dlaždice -->
-    <main class="flex-grow max-w-md mx-auto w-full px-4 pt-[max(11rem,calc(env(safe-area-inset-top)+9rem))]">
-        
-        <!-- Mřížka alkoholických nápojů -->
-        <div class="grid grid-cols-2 gap-3.5">
-            <!-- Malé pivo -->
-            <button class="tile track-btn relative bg-zinc-900 border border-zinc-800 rounded-3xl flex flex-col items-center justify-center p-4 h-28" data-type="male_pivo" data-category="alcohol">
-                <span id="badge-male_pivo" class="hidden absolute top-3 right-3 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-black text-xs font-bold items-center justify-center">0</span>
-                <i data-lucide="beer" class="text-white w-6 h-6 mb-2.5 stroke-[1.75]"></i>
-                <span class="text-zinc-200 text-sm font-semibold">Malé pivo</span>
-            </button>
-
-            <!-- Velké pivo -->
-            <button class="tile track-btn relative bg-zinc-900 border border-zinc-800 rounded-3xl flex flex-col items-center justify-center p-4 h-28" data-type="velke_pivo" data-category="alcohol">
-                <span id="badge-velke_pivo" class="hidden absolute top-3 right-3 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-black text-xs font-bold items-center justify-center">0</span>
-                <i data-lucide="beer" class="text-white w-8 h-8 mb-2.5 stroke-[1.75]"></i>
-                <span class="text-zinc-200 text-sm font-semibold">Velké pivo</span>
-            </button>
-            
-            <!-- 0,1l Bílé víno -->
-            <button class="tile track-btn relative bg-zinc-900 border border-zinc-800 rounded-3xl flex flex-col items-center justify-center p-4 h-28" data-type="vino_bile" data-category="alcohol">
-                <span id="badge-vino_bile" class="hidden absolute top-3 right-3 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-black text-xs font-bold items-center justify-center">0</span>
-                <i data-lucide="wine" class="text-white w-7 h-7 mb-2.5 stroke-[1.5]"></i>
-                <span class="text-zinc-200 text-sm font-semibold">0,1l Bílé víno</span>
-            </button>
-
-            <!-- 0,1l Červené víno -->
-            <button class="tile track-btn relative bg-zinc-900 border border-zinc-800 rounded-3xl flex flex-col items-center justify-center p-4 h-28" data-type="vino_cervene" data-category="alcohol">
-                <span id="badge-vino_cervene" class="hidden absolute top-3 right-3 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-black text-xs font-bold items-center justify-center">0</span>
-                <i data-lucide="wine" class="text-white w-7 h-7 mb-2.5 stroke-[2.25]"></i>
-                <span class="text-zinc-200 text-sm font-semibold">0,1l Červené víno</span>
-            </button>
-
-            <!-- Koktejl -->
-            <button class="tile track-btn relative bg-zinc-900 border border-zinc-800 rounded-3xl flex flex-col items-center justify-center p-4 h-28" data-type="koktejl" data-category="alcohol">
-                <span id="badge-koktejl" class="hidden absolute top-3 right-3 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-black text-xs font-bold items-center justify-center">0</span>
-                <i data-lucide="martini" class="text-white w-7 h-7 mb-2.5 stroke-[1.75]"></i>
-                <span class="text-zinc-200 text-sm font-semibold">Koktejl</span>
-            </button>
-
-            <!-- Svařák -->
-            <button class="tile track-btn relative bg-zinc-900 border border-zinc-800 rounded-3xl flex flex-col items-center justify-center p-4 h-28" data-type="svarak" data-category="alcohol">
-                <span id="badge-svarak" class="hidden absolute top-3 right-3 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-black text-xs font-bold items-center justify-center">0</span>
-                <i data-lucide="cup-soda" class="text-white w-7 h-7 mb-2.5 stroke-[1.75]"></i>
-                <span class="text-zinc-200 text-sm font-semibold">Svařák</span>
-            </button>
-
-            <!-- Malý panák -->
-            <button class="tile track-btn relative bg-zinc-900 border border-zinc-800 rounded-3xl flex flex-col items-center justify-center p-4 h-28" data-type="maly_panak" data-category="alcohol">
-                <span id="badge-maly_panak" class="hidden absolute top-3 right-3 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-black text-xs font-bold items-center justify-center">0</span>
-                <i data-lucide="glass-water" class="text-white w-5 h-5 mb-2.5 stroke-[1.75]"></i>
-                <span class="text-zinc-200 text-sm font-semibold">Malý panák</span>
-            </button>
-
-            <!-- Velký panák -->
-            <button class="tile track-btn relative bg-zinc-900 border border-zinc-800 rounded-3xl flex flex-col items-center justify-center p-4 h-28" data-type="velky_panak" data-category="alcohol">
-                <span id="badge-velky_panak" class="hidden absolute top-3 right-3 min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-black text-xs font-bold items-center justify-center">0</span>
-                <i data-lucide="glass-water" class="text-white w-7 h-7 mb-2.5 stroke-[1.75]"></i>
-                <span class="text-zinc-200 text-sm font-semibold">Velký panák</span>
-            </button>
+    <!-- ===================================================================== -->
+    <!-- MAIN 2x2 TACTILE CARD GRID                                            -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-8 py-2 sm:py-4 flex flex-col items-center justify-center min-h-0">
+        <div id="cards-grid" class="w-full h-full max-h-[680px] grid grid-cols-2 grid-rows-2 gap-3.5 sm:gap-6">
+            <!-- 4 Tactile Cards Injected Dynamically -->
         </div>
-
-        <!-- Danger Zone (Pod čarou: Cigarety) -->
-        <div class="mt-7 mb-5 flex items-center w-full">
-            <div class="flex-grow border-t border-red-950"></div>
-            <span class="px-3 text-[10px] font-bold tracking-widest text-red-500/90 uppercase flex items-center gap-1.5">
-                <i data-lucide="triangle-alert" class="w-3 h-3"></i> Danger Zone • Ideálně nekouřit
-            </span>
-            <div class="flex-grow border-t border-red-950"></div>
-        </div>
-
-        <div class="flex justify-center mb-6">
-            <button class="danger-tile tile track-btn relative w-full max-w-[52%] bg-[#0c0202] border border-red-900/50 rounded-3xl flex flex-col items-center justify-center p-4 h-28" data-type="cigareta" data-category="danger">
-                <span id="badge-cigareta" class="hidden absolute top-3 right-3 min-w-[22px] h-[22px] px-1.5 rounded-full bg-red-500 text-white text-xs font-bold items-center justify-center">0</span>
-                <i data-lucide="cigarette" class="text-red-500 w-8 h-8 mb-2.5 stroke-[1.75]"></i>
-                <span class="text-red-400 text-sm font-semibold">Cigareta</span>
-            </button>
-        </div>
-
     </main>
 
-    <!-- Plovoucí tlačítko Záchranný kruh -->
-    <button id="btn-open-lifebuoy" aria-label="Záchranný kruh" class="fixed bottom-[max(6rem,calc(env(safe-area-inset-bottom)+5rem))] right-5 w-14 h-14 rounded-full bg-amber-500 text-black shadow-[0_8px_25px_rgba(245,158,11,0.35)] flex items-center justify-center z-40 active:scale-90 transition-transform">
-        <i data-lucide="life-buoy" class="w-7 h-7 stroke-[2.2]"></i>
-    </button>
-
-    <!-- Fixní spodní lišta: Statistiky -->
-    <footer class="fixed bottom-0 left-0 right-0 bg-black/90 backdrop-blur-xl border-t border-zinc-900 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] z-30">
-        <div class="max-w-md mx-auto">
-            <button id="btn-open-stats" class="w-full bg-white text-black font-bold rounded-2xl py-3.5 flex items-center justify-center gap-2 transition-transform active:scale-95">
-                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-                <span>Statistiky</span>
-            </button>
-        </div>
+    <!-- Subtle bottom parent prompt caption (helps if room is noisy, non-distracting) -->
+    <footer class="w-full pb-3 pt-1 px-4 text-center shrink-0">
+        <p id="prompt-caption" class="text-xs sm:text-sm font-medium text-[#7A756C]/80 tracking-wide truncate min-h-[1.25rem]"></p>
     </footer>
 
     <!-- ===================================================================== -->
-    <!-- MODÁL 1: ZÁCHRANNÝ KRUH (Riziko nevolnosti & Plán záchrany)            -->
+    <!-- END-OF-LEVEL EVALUATION MODAL (0-4, 5-6, 7-10 Rules)                  -->
     <!-- ===================================================================== -->
-    <div id="lifebuoy-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 opacity-0 pointer-events-none transition-opacity duration-200 flex items-end justify-center">
-        <div id="lifebuoy-sheet" class="bg-zinc-950 border-t border-zinc-800 w-full max-w-md rounded-t-3xl p-6 pb-[max(2rem,env(safe-area-inset-bottom))] transform translate-y-full transition-transform duration-300 ease-out max-h-[88vh] overflow-y-auto">
-            
-            <!-- Hlavička -->
-            <div class="flex justify-between items-center mb-5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
-                        <i data-lucide="life-buoy" class="w-5 h-5 text-amber-400"></i>
-                    </div>
-                    <div>
-                        <h2 class="text-lg font-bold text-white leading-tight">Záchranný kruh</h2>
-                        <p class="text-xs text-zinc-400">Aktuální odhad a plán pro dobrý zítřek</p>
-                    </div>
-                </div>
-                <button id="btn-close-lifebuoy" class="p-2 bg-zinc-900 rounded-full text-zinc-400 active:scale-90">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
+    <div id="summary-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-6 bg-[#242428]/25 backdrop-blur-xs">
+        <div class="relative max-w-md w-full bg-[#FDFBF7] border-2 border-[#E6E0D6] rounded-[32px] p-8 sm:p-10 text-center shadow-lg overflow-hidden">
+            <!-- Optional minimalist geometric celebration container -->
+            <div id="celebration-layer" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+
+            <!-- Geometric Status Emblem -->
+            <div id="summary-emblem" class="w-20 h-20 mx-auto mb-5 rounded-3xl flex items-center justify-center"></div>
+
+            <div id="summary-score-pill" class="inline-block px-4 py-1 rounded-full bg-[#F6F3EC] text-[#7A756C] text-sm font-bold mb-3">
+                8 / 10
             </div>
 
-            <!-- Hlavní ukazatel: Pravděpodobnost, že ti bude blbě -->
-            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 mb-4">
-                <div class="flex justify-between items-start mb-2">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Pravděpodobnost, že ti bude blbě</span>
-                    <span id="sick-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">V normě</span>
-                </div>
-                <div class="flex items-baseline gap-3 my-1">
-                    <span id="pred-overall-sick" class="text-4xl font-extrabold text-white">0 %</span>
-                </div>
-                <p id="pred-summary-text" class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                    Zatím jsi v naprostém klidu. Drž si tempo a prokládej to vodou.
-                </p>
-
-                <!-- Rozpad jednotlivých rizik -->
-                <div class="grid grid-cols-3 gap-2.5 mt-4 pt-3.5 border-t border-zinc-800/80">
-                    <div class="bg-zinc-950/70 rounded-xl p-2.5 text-center border border-zinc-800/60">
-                        <div class="text-[11px] font-medium text-zinc-400 mb-1">Bolest hlavy</div>
-                        <div id="pred-headache" class="text-base font-bold text-white">0 %</div>
-                    </div>
-                    <div class="bg-zinc-950/70 rounded-xl p-2.5 text-center border border-zinc-800/60">
-                        <div class="text-[11px] font-medium text-zinc-400 mb-1">Nevolnost</div>
-                        <div id="pred-vomit" class="text-base font-bold text-white">0 %</div>
-                    </div>
-                    <div class="bg-zinc-950/70 rounded-xl p-2.5 text-center border border-zinc-800/60">
-                        <div class="text-[11px] font-medium text-zinc-400 mb-1">Únava</div>
-                        <div id="pred-fatigue" class="text-base font-bold text-white">0 %</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Akční plán: Co dělat, aby mi bylo dobře -->
-            <div class="mb-2">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">Co teď udělat, aby ti bylo dobře</h3>
-                
-                <!-- Karta hydratace + interaktivní odpočet vypité vody -->
-                <div class="bg-blue-950/25 border border-blue-800/40 rounded-2xl p-4 mb-3">
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="flex items-start gap-3">
-                            <div class="p-2 rounded-xl bg-blue-500/15 text-blue-400 mt-0.5">
-                                <i data-lucide="droplets" class="w-5 h-5"></i>
-                            </div>
-                            <div>
-                                <div class="text-xs text-blue-300 font-semibold">Vypít před spaním</div>
-                                <div id="pred-water" class="text-2xl font-bold text-white mt-0.5">500 ml vody</div>
-                                <div id="water-logged-note" class="text-[11px] text-blue-300/70 mt-0.5">Zatím zapsáno 0 ml vody</div>
-                            </div>
-                        </div>
-                        <button id="btn-drink-water" class="shrink-0 bg-blue-500/20 hover:bg-blue-500/30 active:scale-95 transition-all border border-blue-400/30 text-blue-200 text-xs font-bold px-3 py-2.5 rounded-xl">
-                            + 250 ml
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Dynamický seznam doporučení podle aktuální konzumace -->
-                <div id="rescue-actions-list" class="space-y-2.5">
-                    <!-- Vyplní JS -->
-                </div>
-            </div>
-
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- MODÁL 2: FYZIO PROFIL & STUPEŇ NAJEZENÍ                               -->
-    <!-- ===================================================================== -->
-    <div id="profile-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 opacity-0 pointer-events-none transition-opacity duration-200 flex items-end justify-center">
-        <div id="profile-sheet" class="bg-zinc-950 border-t border-zinc-800 w-full max-w-md rounded-t-3xl p-6 pb-[max(2rem,env(safe-area-inset-bottom))] transform translate-y-full transition-transform duration-300 ease-out max-h-[88vh] overflow-y-auto">
-            
-            <div class="flex justify-between items-center mb-5">
-                <div>
-                    <h2 class="text-lg font-bold text-white">Tvůj profil & najezení</h2>
-                    <p class="text-xs text-zinc-400">Ovlivňuje vstřebávání a odhad zítřejšího stavu</p>
-                </div>
-                <button id="btn-close-profile" class="p-2 bg-zinc-900 rounded-full text-zinc-400 active:scale-90">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Stupeň najezení před začátkem pití</label>
-                    <select id="prof-food" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-3 text-white text-sm font-semibold focus:outline-none focus:border-white">
-                        <option value="velmi_malo">Velmi málo (prázdný žaludek)</option>
-                        <option value="malo">Málo (jen něco drobného)</option>
-                        <option value="normalni">Normální (běžné jídlo)</option>
-                        <option value="docela_dobry">Docela dobrý (sytější jídlo)</option>
-                        <option value="dosyta">Dosyta (pořádný základ)</option>
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Věk (let)</label>
-                        <input type="number" id="prof-age" min="18" max="110" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-3 text-white text-sm font-semibold text-center focus:outline-none focus:border-white">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Váha (kg)</label>
-                        <input type="number" id="prof-weight" min="35" max="250" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-3 text-white text-sm font-semibold text-center focus:outline-none focus:border-white">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Výška (cm)</label>
-                        <input type="number" id="prof-height" min="120" max="230" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-3 text-white text-sm font-semibold text-center focus:outline-none focus:border-white">
-                    </div>
-                </div>
-
-                <button id="btn-save-profile" class="w-full bg-white text-black font-bold rounded-2xl py-3.5 mt-2 active:scale-95 transition-transform">
-                    Uložit nastavení
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- MODÁL 3: STATISTIKY (Graf spotřeby napříč časem)                      -->
-    <!-- ===================================================================== -->
-    <div id="stats-modal" class="fixed inset-0 bg-black z-50 transform translate-y-full transition-transform duration-300 ease-in-out flex flex-col">
-        <!-- Hlavička -->
-        <div class="flex justify-between items-center px-6 pt-[max(3rem,env(safe-area-inset-top))] pb-4 border-b border-zinc-900">
-            <h2 class="text-xl font-bold text-white">Přehled spotřeby</h2>
-            <button id="btn-close-stats" class="p-2 bg-zinc-900 rounded-full active:scale-90 transition-transform">
-                <i data-lucide="x" class="w-5 h-5 text-zinc-400"></i>
-            </button>
-        </div>
-
-        <!-- Obsah statistik -->
-        <div class="p-6 flex-grow flex flex-col max-w-md mx-auto w-full overflow-y-auto">
-            <!-- Přepínač po týdnech / po měsících -->
-            <div class="flex bg-zinc-900 border border-zinc-800 rounded-xl p-1 mb-6">
-                <button id="btn-view-weeks" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-zinc-700 text-white shadow-sm transition-colors">Po týdnech</button>
-                <button id="btn-view-months" class="flex-1 py-2 text-sm font-semibold rounded-lg text-zinc-400 hover:text-white transition-colors">Po měsících</button>
-            </div>
-
-            <!-- Kontejner spojnicového grafu -->
-            <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 w-full h-72">
-                <canvas id="statsChart"></canvas>
-            </div>
-            
-            <p class="text-xs text-zinc-500 mt-4 text-center">
-                Graf počítá alkoholické drinky z Denní nádoby (alkoholický den 05:00 – 05:00).
+            <h2 id="summary-title" class="text-2xl sm:text-3xl font-extrabold text-[#242428] mb-2">
+                Výborně!
+            </h2>
+            <p id="summary-subtitle" class="text-sm sm:text-base text-[#7A756C] font-medium mb-8 leading-relaxed">
+                Postupuješ do další úrovně.
             </p>
 
-            <!-- Bezpečný reset dnešního dne (dvoukrokový, bez nativního confirm) -->
-            <div class="mt-auto pt-8">
-                <button id="btn-reset-today-prompt" class="w-full py-3 rounded-xl border border-zinc-800 text-zinc-500 text-xs font-semibold hover:text-zinc-300 transition-colors">
-                    Vynulovat dnešní den
-                </button>
-                <div id="reset-confirm-box" class="hidden bg-zinc-900 border border-red-900/50 rounded-2xl p-4 mt-2 text-center">
-                    <p class="text-xs text-zinc-300 mb-3">Opravdu smazat všechny záznamy z dnešního logického dne?</p>
-                    <div class="flex gap-2">
-                        <button id="btn-reset-cancel" class="flex-1 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-bold">Zrušit</button>
-                        <button id="btn-reset-confirm" class="flex-1 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">Smazat dnešek</button>
-                    </div>
-                </div>
-            </div>
+            <button id="summary-action-btn" class="w-full py-4 px-8 rounded-2xl bg-[#242428] text-[#FDFBF7] text-lg sm:text-xl font-bold tracking-wide active:scale-95 transition-transform cursor-pointer">
+                Pokračovat
+            </button>
         </div>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- APLIKAČNÍ LOGIKA                                                      -->
+    <!-- PARENT SETTINGS & LEVEL SELECTOR MODAL                                -->
     <!-- ===================================================================== -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 sm:p-6 bg-[#242428]/30 backdrop-blur-xs">
+        <div class="max-w-lg w-full max-h-[90vh] overflow-y-auto bg-[#FDFBF7] border-2 border-[#E6E0D6] rounded-[28px] p-6 sm:p-8 shadow-xl">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-xl font-extrabold text-[#242428]">Nastavení pro rodiče</h2>
+                    <p class="text-xs text-[#7A756C] font-medium">Výběr úrovně, rozsahu čísel a hlasu</p>
+                </div>
+                <button id="close-settings-btn" class="w-10 h-10 rounded-full bg-[#F6F3EC] flex items-center justify-center text-[#242428] font-bold active:scale-90 cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Level Selector Grid (1 to 8) -->
+            <div class="mb-6">
+                <label class="block text-xs font-bold uppercase tracking-wider text-[#7A756C] mb-2.5">
+                    Přepnout úroveň (Level 1–8)
+                </label>
+                <div id="level-select-grid" class="grid grid-cols-2 gap-2">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Number Range Toggle (1-6 vs 1-9) -->
+            <div class="mb-6">
+                <label class="block text-xs font-bold uppercase tracking-wider text-[#7A756C] mb-2.5">
+                    Rozsah čísel
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="range-6-btn" class="py-2.5 px-3 rounded-xl border-2 text-sm font-bold transition-colors cursor-pointer">
+                        1 – 6 (pro 3 roky)
+                    </button>
+                    <button id="range-9-btn" class="py-2.5 px-3 rounded-xl border-2 text-sm font-bold transition-colors cursor-pointer">
+                        1 – 9 (všechna)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Female Voice Selectors -->
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label for="cs-voice-select" class="block text-xs font-bold uppercase tracking-wider text-[#7A756C] mb-1.5">
+                        Český hlas
+                    </label>
+                    <select id="cs-voice-select" class="w-full p-2.5 rounded-xl bg-[#F6F3EC] border border-[#E6E0D6] text-sm font-medium text-[#242428]">
+                        <option value="">Automatický (preferovat ženský)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="en-voice-select" class="block text-xs font-bold uppercase tracking-wider text-[#7A756C] mb-1.5">
+                        Anglický hlas
+                    </label>
+                    <select id="en-voice-select" class="w-full p-2.5 rounded-xl bg-[#F6F3EC] border border-[#E6E0D6] text-sm font-medium text-[#242428]">
+                        <option value="">Automatický (preferovat ženský)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-2 border-t border-[#E6E0D6]">
+                <button id="test-voice-btn" class="py-2.5 px-4 rounded-xl bg-[#EAE4D9] text-[#242428] text-sm font-bold active:scale-95 cursor-pointer">
+                    🔊 Vyzkoušet hlas
+                </button>
+                <button id="save-settings-btn" class="py-2.5 px-6 rounded-xl bg-[#242428] text-[#FDFBF7] text-sm font-bold active:scale-95 cursor-pointer">
+                    Hotovo
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
-        // Inicializace vektorových ikon Lucide
-        lucide.createIcons();
-
-        // Nastavení fontu Raleway pro Chart.js
-        if (window.Chart) {
-            Chart.defaults.font.family = "'Raleway', -apple-system, BlinkMacSystemFont, sans-serif";
-        }
-
-        // Orientační obsah čistého ethanolu v gramech na 1 porci
-        const DRINK_ETHANOL_G = {
-            male_pivo: 12,      // 0,3 l (5 %)
-            velke_pivo: 20,     // 0,5 l (5 %)
-            vino_bile: 9.6,     // 0,1 l (12 %)
-            vino_cervene: 10.4, // 0,1 l (13 %)
-            koktejl: 18,        // Průměrný míchaný drink
-            svarak: 16,         // 0,2 l (10 % + cukr)
-            maly_panak: 6.4,    // 0,02 l (40 %)
-            velky_panak: 12.8,  // 0,04 l (40 %)
-            cigareta: 0
+        // =========================================================================
+        // 1. DESIGN PALETTE, GRAMMAR TABLES & MINIMALIST GEOMETRIC ANIMALS
+        // =========================================================================
+        const BLACK_COLOR = {
+            id: 'cerna',
+            hex: '#242428',
+            en: 'black',
+            enArt: 'a'
         };
 
-        const FOOD_LABELS = {
-            velmi_malo: 'Velmi málo',
-            malo: 'Málo',
-            normalni: 'Normální',
-            docela_dobry: 'Docela dobrý',
-            dosyta: 'Dosyta'
+        const COLORS = [
+            {
+                id: 'cervena',
+                hex: '#D84A3A',
+                csFemAcc: 'červenou',   // červenou jedničku / kočku
+                csMascAcc: 'červeného', // červeného psa
+                csPlAcc: 'červené',     // 2-4 červené kočky / psy
+                csPlGen: 'červených',   // 5-9 červených koček / psů
+                en: 'red',
+                enArt: 'a'
+            },
+            {
+                id: 'modra',
+                hex: '#2B6CB0',
+                csFemAcc: 'modrou',
+                csMascAcc: 'modrého',
+                csPlAcc: 'modré',
+                csPlGen: 'modrých',
+                en: 'blue',
+                enArt: 'a'
+            },
+            {
+                id: 'zluta',
+                hex: '#E5AA27',
+                csFemAcc: 'žlutou',
+                csMascAcc: 'žlutého',
+                csPlAcc: 'žluté',
+                csPlGen: 'žlutých',
+                en: 'yellow',
+                enArt: 'a'
+            },
+            {
+                id: 'zelena',
+                hex: '#388659',
+                csFemAcc: 'zelenou',
+                csMascAcc: 'zeleného',
+                csPlAcc: 'zelené',
+                csPlGen: 'zelených',
+                en: 'green',
+                enArt: 'a'
+            },
+            {
+                id: 'oranzova',
+                hex: '#E0722F',
+                csFemAcc: 'oranžovou',
+                csMascAcc: 'oranžového',
+                csPlAcc: 'oranžové',
+                csPlGen: 'oranžových',
+                en: 'orange',
+                enArt: 'an'
+            },
+            {
+                id: 'fialova',
+                hex: '#78569C',
+                csFemAcc: 'fialovou',
+                csMascAcc: 'fialového',
+                csPlAcc: 'fialové',
+                csPlGen: 'fialových',
+                en: 'purple',
+                enArt: 'a'
+            }
+        ];
+
+        const NUMBERS = {
+            1: { csCard: 'jedna', csNounAcc: 'jedničku', csCntF: 'jednu', csCntM: 'jednoho', en: 'one' },
+            2: { csCard: 'dva',   csNounAcc: 'dvojku',   csCntF: 'dvě',   csCntM: 'dva',     en: 'two' },
+            3: { csCard: 'tři',   csNounAcc: 'trojku',   csCntF: 'tři',   csCntM: 'tři',     en: 'three' },
+            4: { csCard: 'čtyři', csNounAcc: 'čtyřku',   csCntF: 'čtyři', csCntM: 'čtyři',   en: 'four' },
+            5: { csCard: 'pět',   csNounAcc: 'pětku',    csCntF: 'pět',   csCntM: 'pět',     en: 'five' },
+            6: { csCard: 'šest',  csNounAcc: 'šestku',   csCntF: 'šest',  csCntM: 'šest',    en: 'six' },
+            7: { csCard: 'sedm',  csNounAcc: 'sedmičku', csCntF: 'sedm',  csCntM: 'sedm',    en: 'seven' },
+            8: { csCard: 'osm',   csNounAcc: 'osmičku',  csCntF: 'osm',   csCntM: 'osm',     en: 'eight' },
+            9: { csCard: 'devět', csNounAcc: 'devítku',  csCntF: 'devět', csCntM: 'devět',   en: 'nine' }
         };
 
-        // Multiplikátor rizika podle stupně najezení
-        const FOOD_RISK_MULTIPLIER = {
-            velmi_malo: 1.32,
-            malo: 1.15,
-            normalni: 1.0,
-            docela_dobry: 0.85,
-            dosyta: 0.72
+        // Charley Harper / Nordic Wooden Toy Minimalist Geometric SVG Silhouettes
+        // Clean geometric profiles with crisp negative-space eye dot (#FDFBF7)
+        const ANIMALS = [
+            {
+                id: 'kocka',
+                gender: 'F',
+                csAcc1: 'kočku',
+                csPl24: 'kočky',
+                csGen5: 'koček',
+                enSg: 'cat',
+                enPl: 'cats',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor">
+                    <!-- Sleek seated Nordic cat with arched tail & pointed ears -->
+                    <path d="M32 42 L32 16 L46 28 L54 28 L68 16 L68 42 C68 53 60 58 50 58 C40 58 32 53 32 42 Z"/>
+                    <path d="M31 54 C27 66 26 84 26 88 L70 88 C70 76 66 56 50 54 Z"/>
+                    <path d="M68 85 C83 85 88 73 88 60 C88 51 82 46 77 49 C73 51 75 57 79 58 C81 59 80 75 67 77 Z"/>
+                    <circle cx="43" cy="39" r="3.2" fill="#FDFBF7"/>
+                    <circle cx="57" cy="39" r="3.2" fill="#FDFBF7"/>
+                    <polygon points="47,45 53,45 50,49" fill="#FDFBF7"/>
+                </svg>`
+            },
+            {
+                id: 'pes',
+                gender: 'M',
+                csAcc1: 'psa',
+                csPl24: 'psy',
+                csGen5: 'psů',
+                enSg: 'dog',
+                enPl: 'dogs',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor">
+                    <!-- Bauhaus geometric terrier/hound profile -->
+                    <rect x="26" y="48" width="44" height="24" rx="11"/>
+                    <rect x="28" y="65" width="9" height="23" rx="4.5"/>
+                    <rect x="59" y="65" width="9" height="23" rx="4.5"/>
+                    <path d="M56 52 L64 24 C66 19 72 18 77 22 L90 31 C93 33 92 41 86 42 L72 44 L68 55 Z"/>
+                    <!-- Folded geometric ear -->
+                    <path d="M63 23 L51 35 C49 37 51 41 55 40 L66 34 Z" fill="#FDFBF7" opacity="0.28"/>
+                    <path d="M28 53 L15 39 C13 37 16 33 19 35 L33 49 Z"/>
+                    <circle cx="74" cy="30" r="3.2" fill="#FDFBF7"/>
+                </svg>`
+            },
+            {
+                id: 'ptacek',
+                gender: 'M',
+                csAcc1: 'ptáčka',
+                csPl24: 'ptáčky',
+                csGen5: 'ptáčků',
+                enSg: 'bird',
+                enPl: 'birds',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor">
+                    <!-- Charley Harper geometric songbird -->
+                    <path d="M24 48 C24 29 40 22 56 26 C68 29 76 39 76 52 C76 68 61 76 44 76 C31 76 24 65 24 48 Z"/>
+                    <polygon points="74,38 91,44 74,50"/>
+                    <polygon points="27,50 9,38 14,58"/>
+                    <line x1="45" y1="74" x2="42" y2="89" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="57" y1="74" x2="60" y2="89" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Crisp cut-out wing arc -->
+                    <path d="M36 48 C46 48 56 54 56 64 C44 65 36 58 36 48 Z" fill="#FDFBF7"/>
+                    <circle cx="63" cy="39" r="3.4" fill="#FDFBF7"/>
+                </svg>`
+            },
+            {
+                id: 'kralik',
+                gender: 'M',
+                csAcc1: 'králíka',
+                csPl24: 'králíky',
+                csGen5: 'králíků',
+                enSg: 'rabbit',
+                enPl: 'rabbits',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor">
+                    <!-- Minimalist upright-ear Nordic bunny silhouette -->
+                    <rect x="44" y="10" width="10" height="32" rx="5" transform="rotate(-8 49 26)"/>
+                    <rect x="56" y="10" width="10" height="32" rx="5" transform="rotate(8 61 26)"/>
+                    <circle cx="56" cy="44" r="14"/>
+                    <path d="M24 68 C24 50 40 46 56 50 C69 53 74 66 72 86 L26 86 C24 81 24 75 24 68 Z"/>
+                    <circle cx="21" cy="77" r="7"/>
+                    <circle cx="61" cy="41" r="3.2" fill="#FDFBF7"/>
+                </svg>`
+            },
+            {
+                id: 'medved',
+                gender: 'M',
+                csAcc1: 'medvěda',
+                csPl24: 'medvědy',
+                csGen5: 'medvědů',
+                enSg: 'bear',
+                enPl: 'bears',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor">
+                    <!-- Liewood-inspired clean geometric bear head/emblem -->
+                    <circle cx="27" cy="27" r="12"/>
+                    <circle cx="73" cy="27" r="12"/>
+                    <rect x="20" y="24" width="60" height="58" rx="28"/>
+                    <ellipse cx="50" cy="61" rx="13" ry="10" fill="#FDFBF7"/>
+                    <ellipse cx="50" cy="58" rx="5" ry="3.5" fill="currentColor"/>
+                    <circle cx="38" cy="45" r="3.4" fill="#FDFBF7"/>
+                    <circle cx="62" cy="45" r="3.4" fill="#FDFBF7"/>
+                </svg>`
+            },
+            {
+                id: 'liska',
+                gender: 'F',
+                csAcc1: 'lišku',
+                csPl24: 'lišky',
+                csGen5: 'lišek',
+                enSg: 'fox',
+                enPl: 'foxes',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full" fill="currentColor">
+                    <!-- Geometric origami-clean seated fox with white-tipped tail -->
+                    <polygon points="30,40 30,14 48,29"/>
+                    <polygon points="70,40 70,14 52,29"/>
+                    <polygon points="26,36 74,36 50,62"/>
+                    <path d="M35 54 L65 54 L70 88 L30 88 Z"/>
+                    <path d="M64 86 C82 86 90 73 87 57 C79 58 72 65 66 76 Z"/>
+                    <circle cx="85" cy="60" r="4.5" fill="#FDFBF7"/>
+                    <circle cx="42" cy="42" r="3" fill="#FDFBF7"/>
+                    <circle cx="58" cy="42" r="3" fill="#FDFBF7"/>
+                </svg>`
+            }
+        ];
+
+        // Hand-crafted normalized (x%, y%) coordinates tracing each numeral 1–9
+        // Ensures N animals visually form the silhouette of the digit N!
+        const NUMERAL_FORMATIONS = {
+            1: [
+                [50, 50]
+            ],
+            2: [
+                [50, 29],
+                [50, 71]
+            ],
+            3: [
+                [48, 22],
+                [56, 50],
+                [48, 78]
+            ],
+            4: [
+                [35, 28],
+                [35, 57],
+                [66, 57],
+                [63, 80]
+            ],
+            5: [
+                [62, 21],
+                [36, 23],
+                [44, 48],
+                [64, 63],
+                [42, 80]
+            ],
+            6: [
+                [58, 19],
+                [37, 36],
+                [34, 62],
+                [52, 81],
+                [68, 65],
+                [52, 49]
+            ],
+            7: [
+                [27, 22],
+                [50, 22],
+                [73, 22],
+                [63, 42],
+                [54, 60],
+                [46, 76],
+                [40, 88]
+            ],
+            8: [
+                [50, 17],
+                [33, 30],
+                [67, 30],
+                [50, 48],
+                [32, 66],
+                [68, 66],
+                [41, 83],
+                [59, 83]
+            ],
+            9: [
+                [50, 17],
+                [32, 30],
+                [68, 30],
+                [44, 47],
+                [66, 48],
+                [65, 66],
+                [56, 81],
+                [39, 83],
+                [50, 31]
+            ]
         };
 
-        // Výchozí profil: 35 let, 66 kg, 176 cm, normálně najezený
-        const DEFAULT_PROFILE = {
-            age: 35,
-            weight: 66,
-            height: 176,
-            food: 'normalni'
+        const LEVEL_DEFINITIONS = {
+            1: { id: 1, title: 'Level 1', desc: 'Černé číslovky (CZ + EN)', lang: 'BOTH', mode: 'BLACK_NUM' },
+            2: { id: 2, title: 'Level 2', desc: 'Barevné číslovky (CZ + EN)', lang: 'BOTH', mode: 'COLOR_NUM' },
+            3: { id: 3, title: 'Level 3', desc: 'Barvy a zvířátka (CZ + EN)', lang: 'BOTH', mode: 'COLOR_ANIMAL' },
+            4: { id: 4, title: 'Level 4', desc: 'Barevné číslovky (EN)',      lang: 'EN',   mode: 'COLOR_NUM' },
+            5: { id: 5, title: 'Level 5', desc: 'Počty zvířátek ve tvaru čísla (CZ + EN)', lang: 'BOTH', mode: 'COUNT_ANIMAL' },
+            6: { id: 6, title: 'Level 6', desc: 'Barvy a zvířátka (EN)',      lang: 'EN',   mode: 'COLOR_ANIMAL' },
+            7: { id: 7, title: 'Level 7', desc: 'Počty zvířátek ve tvaru čísla (EN)',      lang: 'EN',   mode: 'COUNT_ANIMAL' },
+            8: { id: 8, title: 'Level 8', desc: 'Mix všeho (EN)',             lang: 'EN',   mode: 'MIX_EN' }
         };
 
-        const SOFT_DRINK_LIMIT = 10; // Vizuální kapacita Denní nádoby
+        // =========================================================================
+        // 2. PERSISTENT STATE & SETTINGS
+        // =========================================================================
+        const STORAGE_KEY = 'toddler_edu_game_v1';
+        let state = {
+            currentLevel: 1,
+            unlockedLevel: 1,
+            maxNumber: 6, // Default 1-6 ideal for 3yo; toggleable to 1-9 in Parent Settings
+            preferredCsVoiceURI: '',
+            preferredEnVoiceURI: ''
+        };
 
-        // Načtení uložených dat z localStorage
-        let records = JSON.parse(localStorage.getItem('consumptionRecords')) || [];
-        let profile = Object.assign({}, DEFAULT_PROFILE, JSON.parse(localStorage.getItem('userDrinkProfile')) || {});
-        let waterLogs = JSON.parse(localStorage.getItem('waterLogsByDay')) || {};
-        
-        let currentChartPeriod = 'week';
-        let chartInstance = null;
-
-        // --- ČASOVÁ LOGIKA (Alkoholický den 05:00 -> 05:00 dalšího dne) ---
-        function getLogicalDateString(timestamp) {
-            const d = new Date(timestamp - 5 * 3600 * 1000);
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
-
-        function getWeekString(logicalDateStr) {
-            const d = new Date(logicalDateStr);
-            d.setUTCHours(0, 0, 0, 0);
-            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
-            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-            const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
-            return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
-        }
-
-        function getMonthString(logicalDateStr) {
-            return logicalDateStr.substring(0, 7);
-        }
-
-        // --- NOTIFIKAČNÍ HLÁŠKY (TOASTS) ---
-        function showToast(message, isWarning = false) {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = `toast-enter px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold shadow-2xl border max-w-sm text-center backdrop-blur-xl ${
-                isWarning 
-                ? 'bg-red-950/95 text-red-100 border-red-800' 
-                : 'bg-white/95 text-black border-zinc-200'
-            }`;
-            toast.textContent = message;
-            container.appendChild(toast);
-
-            if (navigator.vibrate) {
-                navigator.vibrate(isWarning ? [80, 40, 80] : [50, 30, 50]);
-            }
-
-            setTimeout(() => {
-                toast.classList.remove('toast-enter');
-                toast.classList.add('toast-exit');
-                setTimeout(() => toast.remove(), 260);
-            }, 3800);
-        }
-
-        // --- ZÁZNAM KONZUMACE & POČÍTADLA ---
-        function getTodayRecords() {
-            const todayLogical = getLogicalDateString(Date.now());
-            return records.filter(r => getLogicalDateString(r.timestamp) === todayLogical);
-        }
-
-        function getTodayCounts() {
-            const counts = {};
-            getTodayRecords().forEach(r => {
-                counts[r.type] = (counts[r.type] || 0) + 1;
-            });
-            return counts;
-        }
-
-        function checkMilestoneMessages(justAddedType) {
-            const c = getTodayCounts();
-            const beers = (c.male_pivo || 0) + (c.velke_pivo || 0);
-            const shots = (c.maly_panak || 0) + (c.velky_panak || 0);
-            const cocktails = c.koktejl || 0;
-            const cigs = c.cigareta || 0;
-            const svaraks = c.svarak || 0;
-            const wines = (c.vino_bile || 0) + (c.vino_cervene || 0);
-
-            if (justAddedType === 'male_pivo' || justAddedType === 'velke_pivo') {
-                if (beers === 3) showToast('Dneska ti to chutná, co?');
-                if (beers === 5) showToast('Napsal jsi domů, že budeš mít zpoždění?', true);
-            }
-            if (justAddedType === 'maly_panak' || justAddedType === 'velky_panak') {
-                if (shots === 2) showToast('Hou, zpomal člověče.', true);
-            }
-            if (justAddedType === 'koktejl' && cocktails === 2) {
-                showToast('Nekombinuj to tolik, zítra se ti to vrátí.', true);
-            }
-            if (justAddedType === 'cigareta' && cigs === 3) {
-                showToast('Zítra tě bude bolet hlava, přibrzdi s kouřením.', true);
-            }
-            if (justAddedType === 'svarak' && svaraks === 3) {
-                showToast('Cukr a teplý alkohol. Zítra bude bolet hlava!', true);
-            }
-            if ((justAddedType === 'vino_bile' || justAddedType === 'vino_cervene') && wines === 6) {
-                showToast('Ses posral, ty hovado?', true);
-            }
-        }
-
-        function addRecord(type, category) {
-            records.push({
-                timestamp: Date.now(),
-                type: type,
-                category: category
-            });
-            localStorage.setItem('consumptionRecords', JSON.stringify(records));
-
-            if (navigator.vibrate) {
-                navigator.vibrate(35);
-            }
-
-            updateUI();
-            checkMilestoneMessages(type);
-        }
-
-        function undoLastTodayRecord() {
-            const todayLogical = getLogicalDateString(Date.now());
-            for (let i = records.length - 1; i >= 0; i--) {
-                if (getLogicalDateString(records[i].timestamp) === todayLogical) {
-                    records.splice(i, 1);
-                    break;
+        function loadSavedState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state.currentLevel = Math.min(8, Math.max(1, parsed.currentLevel || 1));
+                    state.unlockedLevel = Math.min(8, Math.max(1, parsed.unlockedLevel || 1));
+                    state.maxNumber = parsed.maxNumber === 9 ? 9 : 6;
+                    state.preferredCsVoiceURI = parsed.preferredCsVoiceURI || '';
+                    state.preferredEnVoiceURI = parsed.preferredEnVoiceURI || '';
                 }
+            } catch (e) {
+                console.warn('LocalStorage nedostupné:', e);
             }
-            localStorage.setItem('consumptionRecords', JSON.stringify(records));
-            if (navigator.vibrate) navigator.vibrate(25);
-            updateUI();
         }
 
-        // --- AKTUALIZACE HLAVNÍ OBRAZOVKY ---
-        function updateUI() {
-            const todayLogical = getLogicalDateString(Date.now());
-            const todayRecs = getTodayRecords();
-            const counts = getTodayCounts();
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                // Ignore storage quota errors in restricted webviews
+            }
+        }
 
-            // Počet alkoholických drinků v Denní nádobě
-            const alcoholCount = todayRecs.filter(r => r.category === 'alcohol').length;
-            document.getElementById('daily-count').textContent = alcoholCount;
+        loadSavedState();
 
-            // Vizuální plnění nádoby
-            let pct = Math.min((alcoholCount / SOFT_DRINK_LIMIT) * 100, 100);
-            const progressEl = document.getElementById('daily-progress');
-            progressEl.style.width = `${pct}%`;
-
-            if (alcoholCount >= 8) {
-                progressEl.classList.remove('bg-white', 'bg-amber-400');
-                progressEl.classList.add('bg-red-500');
-            } else if (alcoholCount >= 5) {
-                progressEl.classList.remove('bg-white', 'bg-red-500');
-                progressEl.classList.add('bg-amber-400');
-            } else {
-                progressEl.classList.remove('bg-amber-400', 'bg-red-500');
-                progressEl.classList.add('bg-white');
+        // =========================================================================
+        // 3. GENTLE WOODEN MARIMBA CHIMES (Web Audio API — Never Harsh!)
+        // =========================================================================
+        class GentleSoundFX {
+            constructor() {
+                this.ctx = null;
             }
 
-            // Datum logického dne
-            const parts = todayLogical.split('-');
-            document.getElementById('logical-date-label').textContent = `${parts[2]}.${parts[1]}.${parts[0]}`;
-
-            // Tlačítko Zpět
-            const undoBtn = document.getElementById('btn-undo');
-            if (todayRecs.length > 0) {
-                undoBtn.classList.remove('hidden');
-                undoBtn.classList.add('flex');
-            } else {
-                undoBtn.classList.add('hidden');
-                undoBtn.classList.remove('flex');
-            }
-
-            // Aktualizace počitadel (badges) na všech dlaždicích
-            const allTypes = ['male_pivo', 'velke_pivo', 'vino_bile', 'vino_cervene', 'koktejl', 'svarak', 'maly_panak', 'velky_panak', 'cigareta'];
-            allTypes.forEach(t => {
-                const badge = document.getElementById(`badge-${t}`);
-                const val = counts[t] || 0;
-                if (badge) {
-                    if (val > 0) {
-                        badge.textContent = val;
-                        badge.classList.remove('hidden');
-                        badge.classList.add('flex');
-                    } else {
-                        badge.classList.add('hidden');
-                        badge.classList.remove('flex');
+            unlock() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        this.ctx = new AudioCtx();
                     }
+                    if (this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (e) {
+                    console.warn('Web Audio API chybi:', e);
                 }
-            });
+            }
 
-            // Aktualizace odznaku profilu v hlavičce
-            document.getElementById('profile-summary-badge').textContent = `${profile.weight} kg • ${FOOD_LABELS[profile.food] || 'Normální'}`;
+            // Warm wooden marimba double-note for right tap
+            playCorrect() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                this._tone(523.25, now, 0.22, 0.18);       // C5
+                this._tone(659.25, now + 0.11, 0.34, 0.2); // E5
+            }
+
+            // Very soft muted wooden tap for wrong card (never startling!)
+            playGentleMiss() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(210, now);
+                osc.frequency.exponentialRampToValueAtTime(155, now + 0.14);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.12, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.17);
+            }
+
+            // Warm 4-note ascending chord for level celebration
+            playCelebration() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                    this._tone(freq, now + idx * 0.11, 0.45, 0.16);
+                });
+            }
+
+            _tone(freq, startTime, duration, peakGain) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, startTime);
+
+                gain.gain.setValueAtTime(0.001, startTime);
+                gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.018);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + duration + 0.02);
+            }
         }
 
-        // --- ZÁCHRANNÝ KRUH: ZDRAVOTNÍ PREDIKCE & AKČNÍ PLÁN ---
-        function calculateWellnessAndPlan() {
-            const c = getTodayCounts();
-            const beers = (c.male_pivo || 0) + (c.velke_pivo || 0);
-            const wines = (c.vino_bile || 0) + (c.vino_cervene || 0);
-            const cocktails = c.koktejl || 0;
-            const svaraks = c.svarak || 0;
-            const smallShots = c.maly_panak || 0;
-            const largeShots = c.velky_panak || 0;
-            const totalShots = smallShots + largeShots;
-            const cigs = c.cigareta || 0;
+        const sfx = new GentleSoundFX();
 
-            const totalAlcoholDrinks = beers + wines + cocktails + svaraks + totalShots;
+        // =========================================================================
+        // 4. WARM FEMALE BILINGUAL SPEECH ENGINE (Web Speech API)
+        // =========================================================================
+        // Global array prevents Safari/Chrome Garbage Collector from truncating utterances mid-sentence
+        window.__activeUtterances = [];
+        let speechSequenceToken = 0;
+        let speechTimer = null;
+        let availableVoices = [];
 
-            // Celkové gramy čistého alkoholu
-            let totalEthanolGrams = 0;
-            Object.entries(c).forEach(([type, count]) => {
-                totalEthanolGrams += (DRINK_ETHANOL_G[type] || 0) * count;
+        const CS_FEMALE_HINTS = ['zuzana', 'vlasta', 'iveta', 'eliška', 'eliska', 'google čeština', 'female', 'žena'];
+        const EN_FEMALE_HINTS = ['samantha', 'karen', 'moira', 'martha', 'victoria', 'aria', 'jenny', 'siri', 'serena', 'tessa', 'fiona', 'google uk english female', 'google us english', 'zira', 'hazel', 'susan', 'female'];
+        const MALE_AVOID_HINTS = ['daniel', 'alex', 'fred', 'thomas', 'oliver', 'antonin', 'antonín', 'jakub', 'male', 'david', 'mark', 'rishi'];
+
+        function refreshVoices() {
+            if (!('speechSynthesis' in window)) return;
+            const list = window.speechSynthesis.getVoices();
+            if (list && list.length > 0) {
+                availableVoices = list;
+                populateVoiceDropdowns();
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            refreshVoices();
+            window.speechSynthesis.onvoiceschanged = refreshVoices;
+        }
+
+        function pickBestVoice(langPrefix, preferredURI, femaleHints) {
+            if (!availableVoices.length) refreshVoices();
+            if (preferredURI) {
+                const exact = availableVoices.find(v => v.voiceURI === preferredURI);
+                if (exact) return exact;
+            }
+
+            const matchingLang = availableVoices.filter(v =>
+                v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(langPrefix)
+            );
+            if (!matchingLang.length) return null;
+
+            // Score voices: strongly prefer known pleasant female voices, avoid explicitly male voices
+            let best = matchingLang[0];
+            let bestScore = -999;
+
+            matchingLang.forEach(v => {
+                const nameLower = `${v.name} ${v.voiceURI}`.toLowerCase();
+                let score = 0;
+                femaleHints.forEach((hint, idx) => {
+                    if (nameLower.includes(hint)) score += (30 - idx * 0.5);
+                });
+                MALE_AVOID_HINTS.forEach(mHint => {
+                    if (nameLower.includes(mHint)) score -= 40;
+                });
+                if (v.localService) score += 3;
+                if (langPrefix === 'en' && (v.lang.includes('GB') || v.lang.includes('US') || v.lang.includes('AU'))) {
+                    score += 4;
+                }
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = v;
+                }
             });
 
-            // Přizpůsobení tělesné konstituci (Watson TBW vůči referenčnímu profilu 35 let, 66 kg, 176 cm)
-            const refTBW = 40.33;
-            const userTBW = Math.max(20, 2.447 - (0.09156 * profile.age) + (0.1074 * profile.height) + (0.3362 * profile.weight));
-            const bodyScale = refTBW / userTBW;
-            const foodMult = FOOD_RISK_MULTIPLIER[profile.food] || 1.0;
+            return best;
+        }
 
-            const hour = new Date().getHours();
-            const isAfterMidnight = hour >= 0 && hour < 5;
-            const isLateEvening = hour >= 22 || isAfterMidnight;
-
-            // Detekce míchání druhů alkoholu
-            const hasBeer = beers > 0;
-            const hasWineOrSvarak = (wines + svaraks) > 0;
-            const hasSpiritsOrCocktail = (totalShots + cocktails) > 0;
-            const activeGroups = [hasBeer, hasWineOrSvarak, hasSpiritsOrCocktail].filter(Boolean).length;
-            const isMixingSpiritsAndWine = hasWineOrSvarak && hasSpiritsOrCocktail;
-            const isHeavyMixing = activeGroups >= 3 || isMixingSpiritsAndWine;
-
-            // 1. PRAVDĚPODOBNOST BOLESTI HLAVY
-            let headache = 5;
-            if (cigs > 0) {
-                headache = Math.max(headache, 82 + Math.min(cigs * 3, 18));
+        function stopAllSpeech() {
+            speechSequenceToken++;
+            if (speechTimer) {
+                clearTimeout(speechTimer);
+                speechTimer = null;
             }
-            if (beers >= 10) {
-                headache = Math.max(headache, 92);
+            if ('speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                } catch (e) {}
             }
-            headache += (totalEthanolGrams / 18) * 11 * bodyScale * foodMult;
-            headache += (smallShots * 7 + largeShots * 14);
-            headache += (svaraks * 9) + (wines * 4);
-            if (isHeavyMixing) headache += 18;
-            headache = Math.min(Math.round(headache), 100);
+            window.__activeUtterances.length = 0;
+            document.getElementById('replay-btn').classList.remove('speaking-pulse');
+        }
 
-            // 2. PRAVDĚPODOBNOST NEVOLNOSTI / ŽALUDKU
-            let vomit = 2;
-            if (cigs >= 10) {
-                vomit = Math.max(vomit, 94);
-            } else if (cigs > 0) {
-                vomit += cigs * 4;
-            }
-            if (isMixingSpiritsAndWine) {
-                vomit = Math.max(vomit, 82);
-            } else if (activeGroups >= 2) {
-                vomit += 25;
-            }
-            vomit += (smallShots * 11 + largeShots * 21) * bodyScale * foodMult;
-            vomit += (cocktails * 12 + svaraks * 10) * foodMult;
-            if (totalAlcoholDrinks >= 8) {
-                vomit += (totalAlcoholDrinks - 7) * 8 * bodyScale;
-            }
-            if (profile.food === 'velmi_malo' && totalAlcoholDrinks >= 2) {
-                vomit += 20;
-            }
-            vomit = Math.min(Math.round(vomit), 100);
+        // Speaks an array of segments sequentially: [{ text, lang: 'cs'|'en' }, ...]
+        function speakSegments(segments, onComplete) {
+            stopAllSpeech();
+            const myToken = speechSequenceToken;
 
-            // 3. PRAVDĚPODOBNOST ÚNAVY
-            let fatigue = 10;
-            if (beers >= 10) {
-                fatigue = Math.max(fatigue, 92);
+            if (!('speechSynthesis' in window) || !segments || !segments.length) {
+                if (onComplete) onComplete();
+                return;
             }
-            fatigue += (totalEthanolGrams / 20) * 10 * bodyScale;
-            fatigue += (smallShots * 7 + largeShots * 13);
-            if (isMixingSpiritsAndWine) fatigue += 30;
-            if (isAfterMidnight) {
-                const hoursPastMidnight = hour + (new Date().getMinutes() / 60);
-                fatigue += Math.round(35 + hoursPastMidnight * 12);
-            } else if (isLateEvening) {
-                fatigue += 15;
+
+            const replayBtn = document.getElementById('replay-btn');
+            replayBtn.classList.add('speaking-pulse');
+
+            let idx = 0;
+
+            function speakNext() {
+                if (myToken !== speechSequenceToken) return;
+                if (idx >= segments.length) {
+                    replayBtn.classList.remove('speaking-pulse');
+                    if (onComplete) onComplete();
+                    return;
+                }
+
+                const seg = segments[idx++];
+                const utter = new SpeechSynthesisUtterance(seg.text);
+                window.__activeUtterances.push(utter);
+
+                if (seg.lang === 'cs') {
+                    const v = pickBestVoice('cs', state.preferredCsVoiceURI, CS_FEMALE_HINTS);
+                    if (v) utter.voice = v;
+                    utter.lang = (v && v.lang) ? v.lang : 'cs-CZ';
+                    utter.rate = 0.92;
+                    utter.pitch = 1.06;
+                } else {
+                    const v = pickBestVoice('en', state.preferredEnVoiceURI, EN_FEMALE_HINTS);
+                    if (v) utter.voice = v;
+                    utter.lang = (v && v.lang) ? v.lang : 'en-GB';
+                    utter.rate = 0.88;
+                    utter.pitch = 1.05;
+                }
+
+                const finishStep = () => {
+                    const pos = window.__activeUtterances.indexOf(utter);
+                    if (pos !== -1) window.__activeUtterances.splice(pos, 1);
+                    if (myToken !== speechSequenceToken) return;
+
+                    if (idx < segments.length) {
+                        speechTimer = setTimeout(speakNext, 350);
+                    } else {
+                        replayBtn.classList.remove('speaking-pulse');
+                        if (onComplete) onComplete();
+                    }
+                };
+
+                utter.onend = finishStep;
+                utter.onerror = finishStep;
+
+                try {
+                    window.speechSynthesis.speak(utter);
+                } catch (e) {
+                    finishStep();
+                }
             }
-            fatigue = Math.min(Math.round(fatigue), 100);
 
-            // 4. CELKOVÁ PRAVDĚPODOBNOST, ŽE BUDE BLBĚ
-            let overallSick = Math.round(
-                Math.max(
-                    vomit * 0.95,
-                    headache * 0.9,
-                    (vomit * 0.45 + headache * 0.35 + fatigue * 0.20)
-                )
-            );
-            if (totalAlcoholDrinks === 0 && cigs === 0) overallSick = 0;
-            overallSick = Math.min(overallSick, 100);
+            // Short settle delay after cancel() ensures clean playback on iPadOS/Android
+            speechTimer = setTimeout(speakNext, 60);
+        }
 
-            // 5. DOPORUČENÁ VODA PŘED SPANÍM
-            const todayLogical = getLogicalDateString(Date.now());
-            const waterAlreadyDrank = waterLogs[todayLogical] || 0;
-            let rawWaterNeeded = 300 + (totalEthanolGrams * 13) + (cigs * 120);
-            if (profile.food === 'velmi_malo' || profile.food === 'malo') rawWaterNeeded += 200;
-            const totalWaterTarget = Math.round(rawWaterNeeded / 50) * 50;
-            const remainingWater = Math.max(0, totalWaterTarget - waterAlreadyDrank);
+        // =========================================================================
+        // 5. FLAWLESS CZECH & ENGLISH PROMPT GENERATOR
+        // =========================================================================
+        function buildPromptForItem(item, langMode) {
+            let csText = '';
+            let enText = '';
+            const numObj = item.number ? NUMBERS[item.number] : null;
+            const col = item.color;
+            const ani = item.animal;
 
-            // 6. SESTAVENÍ AKČNÍHO PLÁNU ("Co dělat, aby mi bylo dobře")
-            const actions = [];
+            if (item.mode === 'BLACK_NUM') {
+                csText = `Najdi číslo ${numObj.csCard}.`;
+                enText = `Find a number ${numObj.en}.`;
+            } else if (item.mode === 'COLOR_NUM') {
+                csText = `Najdi ${col.csFemAcc} ${numObj.csNounAcc}.`;
+                enText = `Find ${col.enArt} ${col.en} number ${numObj.en}.`;
+            } else if (item.mode === 'COLOR_ANIMAL') {
+                const csColor = ani.gender === 'F' ? col.csFemAcc : col.csMascAcc;
+                csText = `Najdi ${csColor} ${ani.csAcc1}.`;
+                enText = `Find ${col.enArt} ${col.en} ${ani.enSg}.`;
+            } else if (item.mode === 'COUNT_ANIMAL') {
+                const n = item.number;
+                if (n === 1) {
+                    const cntWord = ani.gender === 'F' ? numObj.csCntF : numObj.csCntM;
+                    const csColor = ani.gender === 'F' ? col.csFemAcc : col.csMascAcc;
+                    csText = `Najdi ${cntWord} ${csColor} ${ani.csAcc1}.`;
+                    enText = `Find one ${col.en} ${ani.enSg}.`;
+                } else if (n >= 2 && n <= 4) {
+                    const cntWord = ani.gender === 'F' ? numObj.csCntF : numObj.csCntM;
+                    csText = `Najdi ${cntWord} ${col.csPlAcc} ${ani.csPl24}.`;
+                    enText = `Find ${numObj.en} ${col.en} ${ani.enPl}.`;
+                } else {
+                    csText = `Najdi ${numObj.csCard} ${col.csPlGen} ${ani.csGen5}.`;
+                    enText = `Find ${numObj.en} ${col.en} ${ani.enPl}.`;
+                }
+            }
 
-            if (totalAlcoholDrinks === 0 && cigs === 0) {
-                actions.push({
-                    icon: 'check',
-                    color: 'text-emerald-400 bg-emerald-500/15',
-                    title: 'Čistý štít',
-                    desc: 'Zatím bez alkoholu i cigaret. Pokud se chystáš pít, drž se jednoho druhu pití a nekuř.'
-                });
+            const segments = [];
+            if (langMode === 'BOTH') {
+                segments.push({ text: csText, lang: 'cs' });
+                segments.push({ text: enText, lang: 'en' });
             } else {
-                if (isHeavyMixing) {
-                    actions.push({
-                        icon: 'triangle-alert',
-                        color: 'text-red-400 bg-red-500/15',
-                        title: 'Okamžitě přestaň míchat',
-                        desc: 'Kombinuješ různé druhy alkoholu. Dej si teď pauzu aspoň 45 minut a pij jen čistou vodu.'
-                    });
-                } else if (totalAlcoholDrinks >= 4) {
-                    actions.push({
-                        icon: 'shield-alert',
-                        color: 'text-amber-400 bg-amber-500/15',
-                        title: 'Zůstaň u jednoho druhu',
-                        desc: 'Už neměň typ pití ani nepřidávej panáky. Každý další drink prokládej sklenicí vody.'
-                    });
-                }
-
-                if (profile.food === 'velmi_malo' || profile.food === 'malo' || totalShots > 0 || wines >= 3) {
-                    actions.push({
-                        icon: 'utensils',
-                        color: 'text-amber-400 bg-amber-500/15',
-                        title: 'Něco lehkého sněz před spaním',
-                        desc: 'Máš slabší základ v žaludku nebo kyselé/tvrdé pití. Pomůže kousek pečiva, banán, vývar nebo vajíčko.'
-                    });
-                }
-
-                if (totalEthanolGrams >= 35 || beers >= 3) {
-                    actions.push({
-                        icon: 'droplets',
-                        color: 'text-blue-400 bg-blue-500/15',
-                        title: 'Doplň minerály (hořčík a sodík)',
-                        desc: 'Alkohol vyplavuje minerály. Ideální je Magnesia, iontový nápoj nebo voda se špetkou soli a citronem.'
-                    });
-                }
-
-                if (cigs > 0) {
-                    actions.push({
-                        icon: 'wind',
-                        color: 'text-red-400 bg-red-500/15',
-                        title: 'Vyvětrej a už nezapaluj',
-                        desc: `Máš za sebou ${cigs} ${cigs === 1 ? 'cigaretu' : (cigs < 5 ? 'cigarety' : 'cigaret')}. Nikotin stahuje cévy v hlavě – dej si čerstvý vzduch a sklenici vody navíc.`
-                    });
-                }
-
-                if (isAfterMidnight) {
-                    actions.push({
-                        icon: 'moon',
-                        color: 'text-purple-400 bg-purple-500/15',
-                        title: 'Jdi spát v chladné vyvětrané místnosti',
-                        desc: 'Je po půlnoci a tělo potřebuje regenerovat. Vyvětrej ložnici a připrav si vodu rovnou k posteli.'
-                    });
-                }
+                segments.push({ text: enText, lang: 'en' });
             }
 
             return {
-                overallSick,
-                headache,
-                vomit,
-                fatigue,
-                remainingWater,
-                waterAlreadyDrank,
-                actions
+                segments,
+                caption: langMode === 'BOTH' ? `${csText}  •  ${enText}` : enText
             };
         }
 
-        function renderLifebuoyModal() {
-            const data = calculateWellnessAndPlan();
+        // =========================================================================
+        // 6. ROUND & CARD GENERATOR (4 Smart Distinct Cards per Round)
+        // =========================================================================
+        function randomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
 
-            const overallEl = document.getElementById('pred-overall-sick');
-            const pillEl = document.getElementById('sick-status-pill');
-            const summaryEl = document.getElementById('pred-summary-text');
+        function pickRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
 
-            overallEl.textContent = `${data.overallSick} %`;
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
 
-            if (data.overallSick >= 75) {
-                overallEl.className = 'text-4xl font-extrabold text-red-500';
-                pillEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-400';
-                pillEl.textContent = 'Kritické riziko';
-                summaryEl.textContent = 'Zítra to bude bolet. Teď už nepij alkohol, doplň vodu, něco malého sněz a jdi se vyspat.';
-            } else if (data.overallSick >= 45) {
-                overallEl.className = 'text-4xl font-extrabold text-amber-400';
-                pillEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
-                pillEl.textContent = 'Zvýšené riziko';
-                summaryEl.textContent = 'Jsi na hraně. Když teď zpomalíš a splníš kroky níže, zítřek ještě zachráníš.';
-            } else if (data.overallSick >= 20) {
-                overallEl.className = 'text-4xl font-extrabold text-white';
-                pillEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300';
-                pillEl.textContent = 'Mírná zátěž';
-                summaryEl.textContent = 'Tělo to zatím zvládá dobře. Stačí nezačít míchat a před spaním se napít vody.';
-            } else {
-                overallEl.className = 'text-4xl font-extrabold text-emerald-400';
-                pillEl.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400';
-                pillEl.textContent = 'V pohodě';
-                summaryEl.textContent = 'Minimální riziko nevolnosti. Ráno budeš fit.';
+        function itemSignature(item) {
+            return `${item.mode}|${item.number || 0}|${item.color ? item.color.id : ''}|${item.animal ? item.animal.id : ''}`;
+        }
+
+        function createRandomItemForMode(mode) {
+            const n = randomInt(1, state.maxNumber);
+            const col = pickRandom(COLORS);
+            const ani = pickRandom(ANIMALS);
+
+            if (mode === 'BLACK_NUM') {
+                return { mode, number: n, color: BLACK_COLOR, animal: null };
+            }
+            if (mode === 'COLOR_NUM') {
+                return { mode, number: n, color: col, animal: null };
+            }
+            if (mode === 'COLOR_ANIMAL') {
+                return { mode, number: 1, color: col, animal: ani };
+            }
+            // COUNT_ANIMAL
+            return { mode, number: n, color: col, animal: ani };
+        }
+
+        // Generates 1 target + 3 smart distractors so the toddler genuinely practices both attributes
+        function generateRoundQuestion(levelDef, prevTargetSig) {
+            const allModes = ['BLACK_NUM', 'COLOR_NUM', 'COLOR_ANIMAL', 'COUNT_ANIMAL'];
+            const roundMode = levelDef.mode === 'MIX_EN' ? pickRandom(allModes) : levelDef.mode;
+
+            let target = createRandomItemForMode(roundMode);
+            let guard = 0;
+            while (itemSignature(target) === prevTargetSig && guard++ < 15) {
+                target = createRandomItemForMode(roundMode);
             }
 
-            const colorizeMetric = (el, val) => {
-                el.textContent = `${val} %`;
-                if (val >= 70) el.className = 'text-base font-bold text-red-400';
-                else if (val >= 40) el.className = 'text-base font-bold text-amber-400';
-                else el.className = 'text-base font-bold text-white';
+            const options = [target];
+            const usedSigs = new Set([itemSignature(target)]);
+
+            const tryAddOption = (candidate) => {
+                const sig = itemSignature(candidate);
+                if (!usedSigs.has(sig)) {
+                    usedSigs.add(sig);
+                    options.push(candidate);
+                    return true;
+                }
+                return false;
             };
-            colorizeMetric(document.getElementById('pred-headache'), data.headache);
-            colorizeMetric(document.getElementById('pred-vomit'), data.vomit);
-            colorizeMetric(document.getElementById('pred-fatigue'), data.fatigue);
 
-            document.getElementById('pred-water').textContent = data.remainingWater > 0 
-                ? `${data.remainingWater} ml vody` 
-                : 'Splněno! (0 ml zbývá)';
-            document.getElementById('water-logged-note').textContent = `Dnes zapsáno ${data.waterAlreadyDrank} ml vody`;
+            // Add pedagogical distractors (e.g. same color + different number/animal, and different color + same number/animal)
+            if (roundMode === 'COLOR_NUM') {
+                const otherColor = pickRandom(COLORS.filter(c => c.id !== target.color.id));
+                let otherNum = randomInt(1, state.maxNumber);
+                if (otherNum === target.number) otherNum = (target.number % state.maxNumber) + 1;
+                tryAddOption({ mode: roundMode, number: target.number, color: otherColor, animal: null });
+                tryAddOption({ mode: roundMode, number: otherNum, color: target.color, animal: null });
+            } else if (roundMode === 'COLOR_ANIMAL') {
+                const otherColor = pickRandom(COLORS.filter(c => c.id !== target.color.id));
+                const otherAnimal = pickRandom(ANIMALS.filter(a => a.id !== target.animal.id));
+                tryAddOption({ mode: roundMode, number: 1, color: otherColor, animal: target.animal });
+                tryAddOption({ mode: roundMode, number: 1, color: target.color, animal: otherAnimal });
+            } else if (roundMode === 'COUNT_ANIMAL') {
+                let otherNum = randomInt(1, state.maxNumber);
+                if (otherNum === target.number) otherNum = (target.number % state.maxNumber) + 1;
+                const otherColor = pickRandom(COLORS.filter(c => c.id !== target.color.id));
+                tryAddOption({ mode: roundMode, number: otherNum, color: target.color, animal: target.animal });
+                tryAddOption({ mode: roundMode, number: target.number, color: otherColor, animal: target.animal });
+            }
 
-            const listEl = document.getElementById('rescue-actions-list');
-            listEl.innerHTML = data.actions.map(act => `
-                <div class="bg-zinc-900 border border-zinc-800/90 rounded-2xl p-3.5 flex items-start gap-3">
-                    <div class="p-2 rounded-xl ${act.color} shrink-0 mt-0.5">
-                        <i data-lucide="${act.icon}" class="w-4 h-4"></i>
+            // Fill remaining slots up to 4 cards
+            let attempts = 0;
+            while (options.length < 4 && attempts++ < 60) {
+                tryAddOption(createRandomItemForMode(roundMode));
+            }
+
+            return {
+                target,
+                targetSig: itemSignature(target),
+                cards: shuffle(options),
+                prompt: buildPromptForItem(target, levelDef.lang)
+            };
+        }
+
+        // =========================================================================
+        // 7. CARD VISUAL RENDERING (Including Numeral-Shaped Animal Formations!)
+        // =========================================================================
+        function renderCardInnerHTML(item) {
+            // 1 & 2: Clean Bauhaus / Outfit Geometric Numerals
+            if (item.mode === 'BLACK_NUM' || item.mode === 'COLOR_NUM') {
+                return `
+                    <div class="w-full h-full flex items-center justify-center p-2">
+                        <span class="font-extrabold leading-none select-none"
+                              style="color: ${item.color.hex}; font-size: clamp(4.8rem, 15vmin, 9.5rem);">
+                            ${item.number}
+                        </span>
                     </div>
-                    <div>
-                        <div class="text-sm font-bold text-white">${act.title}</div>
-                        <div class="text-xs text-zinc-400 mt-0.5 leading-relaxed">${act.desc}</div>
+                `;
+            }
+
+            // 3: Single Centered Minimalist Colored Animal
+            if (item.mode === 'COLOR_ANIMAL') {
+                return `
+                    <div class="w-full h-full flex items-center justify-center p-5 sm:p-7">
+                        <div class="w-[66%] h-[66%] max-w-[175px] max-h-[175px]" style="color: ${item.color.hex};">
+                            ${item.animal.svg}
+                        </div>
                     </div>
+                `;
+            }
+
+            // 5, 7, 8: N Colored Animals Positioned Along the Numeral Silhouette + Subtle Watermark
+            const n = item.number;
+            const coords = NUMERAL_FORMATIONS[n] || NUMERAL_FORMATIONS[1];
+
+            // Adaptive icon size (%) so animals never collide yet clearly trace the numeral stroke
+            const sizeMap = {
+                1: 58,
+                2: 37,
+                3: 31,
+                4: 29,
+                5: 26,
+                6: 24,
+                7: 21,
+                8: 21,
+                9: 20
+            };
+            const pctSize = sizeMap[n] || 22;
+
+            const animalsHTML = coords.map(([cx, cy]) => `
+                <div class="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+                     style="left: ${cx}%; top: ${cy}%; width: ${pctSize}%; height: ${pctSize}%; color: ${item.color.hex};">
+                    ${item.animal.svg}
                 </div>
             `).join('');
 
-            lucide.createIcons();
+            return `
+                <div class="relative w-full h-full flex items-center justify-center p-2 sm:p-3 overflow-hidden">
+                    <!-- Square formation stage keeps aspect ratio identical on portrait & landscape tablets -->
+                    <div class="relative aspect-square h-full max-h-full max-w-full flex items-center justify-center">
+                        <!-- Subtle faint numeral silhouette watermark (opacity 0.08) -->
+                        <span class="absolute inset-0 flex items-center justify-center font-extrabold leading-none pointer-events-none"
+                              style="color: ${item.color.hex}; opacity: 0.085; font-size: clamp(5.8rem, 19vmin, 11.5rem);">
+                            ${n}
+                        </span>
+                        ${animalsHTML}
+                    </div>
+                </div>
+            `;
         }
 
-        // --- OVLÁDÁNÍ MODÁLNÍCH OKEN ---
-        function openSheetModal(overlayId, sheetId) {
-            const overlay = document.getElementById(overlayId);
-            const sheet = document.getElementById(sheetId);
-            overlay.classList.remove('opacity-0', 'pointer-events-none');
-            requestAnimationFrame(() => {
-                sheet.classList.remove('translate-y-full');
-            });
+        // =========================================================================
+        // 8. GAME SESSION CONTROLLER (10 Rounds & Exact 0-4 / 5-6 / 7-10 Scoring)
+        // =========================================================================
+        const TOTAL_ROUNDS = 10;
+        let session = {
+            roundIndex: 0,
+            results: [], // Array of booleans (true = first tap right, false = first tap wrong)
+            currentQuestion: null,
+            prevTargetSig: '',
+            roundLocked: false
+        };
+
+        const gridEl = document.getElementById('cards-grid');
+        const dotsEl = document.getElementById('progress-dots');
+        const levelBadgeEl = document.getElementById('level-badge');
+        const langBadgeEl = document.getElementById('lang-badge');
+        const captionEl = document.getElementById('prompt-caption');
+
+        function startLevel(levelNum) {
+            state.currentLevel = levelNum;
+            saveState();
+
+            session.roundIndex = 0;
+            session.results = [];
+            session.prevTargetSig = '';
+            session.roundLocked = false;
+
+            document.getElementById('summary-modal').classList.add('hidden');
+            document.getElementById('summary-modal').classList.remove('flex');
+
+            const levelDef = LEVEL_DEFINITIONS[state.currentLevel];
+            levelBadgeEl.textContent = levelDef.title;
+            langBadgeEl.textContent = levelDef.lang === 'BOTH' ? 'CZ + EN' : 'ONLY EN';
+
+            nextRound();
         }
 
-        function closeSheetModal(overlayId, sheetId) {
-            const overlay = document.getElementById(overlayId);
-            const sheet = document.getElementById(sheetId);
-            sheet.classList.add('translate-y-full');
-            setTimeout(() => {
-                overlay.classList.add('opacity-0', 'pointer-events-none');
-            }, 220);
-        }
-
-        document.getElementById('btn-open-lifebuoy').addEventListener('click', () => {
-            renderLifebuoyModal();
-            openSheetModal('lifebuoy-modal', 'lifebuoy-sheet');
-        });
-        document.getElementById('btn-close-lifebuoy').addEventListener('click', () => {
-            closeSheetModal('lifebuoy-modal', 'lifebuoy-sheet');
-        });
-        document.getElementById('lifebuoy-modal').addEventListener('click', (e) => {
-            if (e.target.id === 'lifebuoy-modal') closeSheetModal('lifebuoy-modal', 'lifebuoy-sheet');
-        });
-
-        document.getElementById('btn-drink-water').addEventListener('click', () => {
-            const todayLogical = getLogicalDateString(Date.now());
-            waterLogs[todayLogical] = (waterLogs[todayLogical] || 0) + 250;
-            localStorage.setItem('waterLogsByDay', JSON.stringify(waterLogs));
-            if (navigator.vibrate) navigator.vibrate(30);
-            renderLifebuoyModal();
-        });
-
-        document.getElementById('btn-open-profile').addEventListener('click', () => {
-            document.getElementById('prof-food').value = profile.food;
-            document.getElementById('prof-age').value = profile.age;
-            document.getElementById('prof-weight').value = profile.weight;
-            document.getElementById('prof-height').value = profile.height;
-            openSheetModal('profile-modal', 'profile-sheet');
-        });
-        document.getElementById('btn-close-profile').addEventListener('click', () => {
-            closeSheetModal('profile-modal', 'profile-sheet');
-        });
-        document.getElementById('profile-modal').addEventListener('click', (e) => {
-            if (e.target.id === 'profile-modal') closeSheetModal('profile-modal', 'profile-sheet');
-        });
-        document.getElementById('btn-save-profile').addEventListener('click', () => {
-            profile = {
-                food: document.getElementById('prof-food').value,
-                age: Math.max(18, parseInt(document.getElementById('prof-age').value, 10) || 35),
-                weight: Math.max(35, parseInt(document.getElementById('prof-weight').value, 10) || 66),
-                height: Math.max(120, parseInt(document.getElementById('prof-height').value, 10) || 176)
-            };
-            localStorage.setItem('userDrinkProfile', JSON.stringify(profile));
-            updateUI();
-            closeSheetModal('profile-modal', 'profile-sheet');
-            showToast('Profil a stupeň najezení uloženy.');
-        });
-
-        document.querySelectorAll('.track-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                addRecord(btn.getAttribute('data-type'), btn.getAttribute('data-category'));
-            });
-        });
-        document.getElementById('btn-undo').addEventListener('click', undoLastTodayRecord);
-
-        // --- STATISTIKY A SPOJNICOVÝ GRAF ---
-        function getChartData(period) {
-            const grouped = {};
-            records.forEach(r => {
-                if (r.category !== 'alcohol') return;
-                const dStr = getLogicalDateString(r.timestamp);
-                const key = period === 'week' ? getWeekString(dStr) : getMonthString(dStr);
-                grouped[key] = (grouped[key] || 0) + 1;
-            });
-
-            const sortedKeys = Object.keys(grouped).sort();
-            return {
-                labels: sortedKeys,
-                values: sortedKeys.map(k => grouped[k])
-            };
-        }
-
-        function renderChart() {
-            const data = getChartData(currentChartPeriod);
-            const ctx = document.getElementById('statsChart').getContext('2d');
-
-            if (chartInstance) {
-                chartInstance.destroy();
-            }
-
-            chartInstance = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: data.labels.length ? data.labels : ['Zatím bez dat'],
-                    datasets: [{
-                        label: 'Počet drinků',
-                        data: data.values.length ? data.values : [0],
-                        borderColor: '#ffffff',
-                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                        borderWidth: 2.5,
-                        pointBackgroundColor: '#ffffff',
-                        pointBorderColor: '#000000',
-                        pointBorderWidth: 2,
-                        pointRadius: 4,
-                        tension: 0.35,
-                        fill: true
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: '#27272a' },
-                            ticks: { color: '#a1a1aa', precision: 0 }
-                        },
-                        x: {
-                            grid: { display: false },
-                            ticks: { color: '#a1a1aa', maxRotation: 45, minRotation: 0 }
-                        }
-                    },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#18181b',
-                            titleColor: '#ffffff',
-                            bodyColor: '#d4d4d8',
-                            borderColor: '#3f3f46',
-                            borderWidth: 1,
-                            padding: 10,
-                            displayColors: false
-                        }
-                    }
+        function renderProgressDots() {
+            let html = '';
+            for (let i = 0; i < TOTAL_ROUNDS; i++) {
+                if (i < session.results.length) {
+                    const ok = session.results[i];
+                    const bg = ok ? '#388659' : '#D9D2C7';
+                    html += `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full transition-all duration-300" style="background-color: ${bg};"></span>`;
+                } else if (i === session.roundIndex) {
+                    html += `<span class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-[#242428] scale-110 transition-all duration-300"></span>`;
+                } else {
+                    html += `<span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#E6E0D6] transition-all duration-300"></span>`;
                 }
-            });
-        }
-
-        const statsModal = document.getElementById('stats-modal');
-        const btnViewWeeks = document.getElementById('btn-view-weeks');
-        const btnViewMonths = document.getElementById('btn-view-months');
-
-        document.getElementById('btn-open-stats').addEventListener('click', () => {
-            statsModal.classList.remove('translate-y-full');
-            document.getElementById('reset-confirm-box').classList.add('hidden');
-            renderChart();
-        });
-
-        document.getElementById('btn-close-stats').addEventListener('click', () => {
-            statsModal.classList.add('translate-y-full');
-        });
-
-        function switchChartPeriod(period) {
-            currentChartPeriod = period;
-            if (period === 'week') {
-                btnViewWeeks.classList.add('bg-zinc-700', 'text-white', 'shadow-sm');
-                btnViewWeeks.classList.remove('text-zinc-400');
-                btnViewMonths.classList.remove('bg-zinc-700', 'text-white', 'shadow-sm');
-                btnViewMonths.classList.add('text-zinc-400');
-            } else {
-                btnViewMonths.classList.add('bg-zinc-700', 'text-white', 'shadow-sm');
-                btnViewMonths.classList.remove('text-zinc-400');
-                btnViewWeeks.classList.remove('bg-zinc-700', 'text-white', 'shadow-sm');
-                btnViewWeeks.classList.add('text-zinc-400');
             }
-            renderChart();
+            dotsEl.innerHTML = html;
         }
 
-        btnViewWeeks.addEventListener('click', () => switchChartPeriod('week'));
-        btnViewMonths.addEventListener('click', () => switchChartPeriod('month'));
+        function nextRound() {
+            if (session.roundIndex >= TOTAL_ROUNDS) {
+                finishLevelEvaluation();
+                return;
+            }
 
-        document.getElementById('btn-reset-today-prompt').addEventListener('click', () => {
-            document.getElementById('reset-confirm-box').classList.remove('hidden');
-        });
-        document.getElementById('btn-reset-cancel').addEventListener('click', () => {
-            document.getElementById('reset-confirm-box').classList.add('hidden');
-        });
-        document.getElementById('btn-reset-confirm').addEventListener('click', () => {
-            const todayLogical = getLogicalDateString(Date.now());
-            records = records.filter(r => getLogicalDateString(r.timestamp) !== todayLogical);
-            delete waterLogs[todayLogical];
-            localStorage.setItem('consumptionRecords', JSON.stringify(records));
-            localStorage.setItem('waterLogsByDay', JSON.stringify(waterLogs));
-            document.getElementById('reset-confirm-box').classList.add('hidden');
-            updateUI();
-            renderChart();
-            showToast('Dnešní záznamy byly vynulovány.');
+            session.roundLocked = false;
+            const levelDef = LEVEL_DEFINITIONS[state.currentLevel];
+            const q = generateRoundQuestion(levelDef, session.prevTargetSig);
+            session.currentQuestion = q;
+            session.prevTargetSig = q.targetSig;
+
+            renderProgressDots();
+            captionEl.textContent = q.prompt.caption;
+
+            // Build 4 tactile cards
+            gridEl.innerHTML = '';
+            q.cards.forEach((cardItem) => {
+                const sig = itemSignature(cardItem);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'game-card rounded-[26px] sm:rounded-[34px] w-full h-full overflow-hidden relative cursor-pointer focus:outline-none';
+                btn.dataset.sig = sig;
+                btn.innerHTML = renderCardInnerHTML(cardItem);
+
+                btn.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    sfx.unlock();
+                    handleCardTap(btn, sig);
+                });
+
+                gridEl.appendChild(btn);
+            });
+
+            // Speak prompt automatically
+            speakSegments(q.prompt.segments);
+        }
+
+        function handleCardTap(tappedBtn, tappedSig) {
+            if (session.roundLocked) return;
+            session.roundLocked = true;
+
+            const allBtns = Array.from(gridEl.querySelectorAll('.game-card'));
+            allBtns.forEach(b => b.classList.add('card-locked'));
+
+            const isCorrect = tappedSig === session.currentQuestion.targetSig;
+            session.results.push(isCorrect);
+            renderProgressDots();
+
+            if (isCorrect) {
+                tappedBtn.classList.add('card-correct');
+                sfx.playCorrect();
+
+                setTimeout(() => {
+                    session.roundIndex++;
+                    nextRound();
+                }, 1150);
+            } else {
+                tappedBtn.classList.add('card-wrong');
+                sfx.playGentleMiss();
+
+                // Gently highlight the right card so the 3-year-old learns visually without stress
+                const rightBtn = allBtns.find(b => b.dataset.sig === session.currentQuestion.targetSig);
+                if (rightBtn) {
+                    setTimeout(() => rightBtn.classList.add('card-reveal-target'), 180);
+                }
+
+                setTimeout(() => {
+                    session.roundIndex++;
+                    nextRound();
+                }, 1550);
+            }
+        }
+
+        // =========================================================================
+        // 9. END-OF-LEVEL EVALUATION (0-4 Repeat | 5-6 Praise + Repeat | 7-10 Advance)
+        // =========================================================================
+        function spawnMinimalistConfetti(container, count = 14) {
+            container.innerHTML = '';
+            const palette = ['#D84A3A', '#2B6CB0', '#E5AA27', '#388659', '#E0722F', '#78569C'];
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                const col = palette[i % palette.length];
+                const left = 8 + Math.random() * 84;
+                const top = 50 + Math.random() * 40;
+                const delay = (Math.random() * 0.45).toFixed(2);
+                const isCircle = i % 2 === 0;
+
+                el.className = `celebration-shape absolute ${isCircle ? 'rounded-full' : 'rounded-md'}`;
+                el.style.width = isCircle ? '14px' : '13px';
+                el.style.height = isCircle ? '14px' : '13px';
+                el.style.left = `${left}%`;
+                el.style.top = `${top}%`;
+                el.style.backgroundColor = col;
+                el.style.animationDelay = `${delay}s`;
+                container.appendChild(el);
+            }
+        }
+
+        function finishLevelEvaluation() {
+            const correctCount = session.results.filter(Boolean).length;
+            const levelDef = LEVEL_DEFINITIONS[state.currentLevel];
+            const isBilingual = levelDef.lang === 'BOTH';
+
+            const modal = document.getElementById('summary-modal');
+            const emblem = document.getElementById('summary-emblem');
+            const scorePill = document.getElementById('summary-score-pill');
+            const titleEl = document.getElementById('summary-title');
+            const subEl = document.getElementById('summary-subtitle');
+            const actionBtn = document.getElementById('summary-action-btn');
+            const celebLayer = document.getElementById('celebration-layer');
+
+            celebLayer.innerHTML = '';
+            scorePill.textContent = `${correctCount} / ${TOTAL_ROUNDS}`;
+
+            let speechToSay = [];
+            let nextLevelToStart = state.currentLevel;
+
+            if (correctCount <= 4) {
+                // 0-4 correct (6-10 wrong): Calm gentle encouragement, repeat same level
+                emblem.style.backgroundColor = '#F2ECE1';
+                emblem.innerHTML = `
+                    <svg class="w-10 h-10 text-[#242428]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <path d="M3 3v5h5"></path>
+                    </svg>`;
+
+                if (isBilingual) {
+                    titleEl.textContent = 'Zkusíme to ještě jednou';
+                    subEl.textContent = 'Let’s try again together.';
+                    actionBtn.textContent = 'Zkusit znovu';
+                    speechToSay = [
+                        { text: 'Zkusíme to ještě jednou.', lang: 'cs' },
+                        { text: "Let's try again.", lang: 'en' }
+                    ];
+                } else {
+                    titleEl.textContent = 'Let’s try again';
+                    subEl.textContent = 'Practice makes it easy!';
+                    actionBtn.textContent = 'Try again';
+                    speechToSay = [{ text: "Let's try again.", lang: 'en' }];
+                }
+            } else if (correctCount <= 6) {
+                // 5-6 correct: Warm praise for good effort, repeat same level to master it
+                sfx.playCorrect();
+                spawnMinimalistConfetti(celebLayer, 8);
+                emblem.style.backgroundColor = '#FDF3DC';
+                emblem.innerHTML = `
+                    <svg class="w-11 h-11 text-[#E5AA27]" viewBox="0 0 24 24" fill="currentColor">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>`;
+
+                if (isBilingual) {
+                    titleEl.textContent = 'Skvělá snaha!';
+                    subEl.textContent = 'Jde ti to moc hezky! Zkusíme to ještě jednou.';
+                    actionBtn.textContent = 'Zkusit ještě jednou';
+                    speechToSay = [
+                        { text: 'Skvělá snaha, jde ti to moc hezky! Zkusíme to ještě jednou.', lang: 'cs' },
+                        { text: "Good job! Let's try one more time.", lang: 'en' }
+                    ];
+                } else {
+                    titleEl.textContent = 'Good job!';
+                    subEl.textContent = 'You are doing great! Let’s try one more time.';
+                    actionBtn.textContent = 'Try one more time';
+                    speechToSay = [{ text: "Good job! Let's try one more time.", lang: 'en' }];
+                }
+            } else {
+                // 7-10 correct: Big praise & advance to next level!
+                sfx.playCelebration();
+                spawnMinimalistConfetti(celebLayer, 18);
+                emblem.style.backgroundColor = '#E5F2EB';
+                emblem.innerHTML = `
+                    <svg class="w-11 h-11 text-[#388659]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 6 9 17l-5-5"></path>
+                    </svg>`;
+
+                if (state.currentLevel < 8) {
+                    nextLevelToStart = state.currentLevel + 1;
+                    state.unlockedLevel = Math.max(state.unlockedLevel, nextLevelToStart);
+                    saveState();
+
+                    if (isBilingual) {
+                        titleEl.textContent = 'Výborně!';
+                        subEl.textContent = `Postupuješ do úrovně Level ${nextLevelToStart}!`;
+                        actionBtn.textContent = `Pokračovat na Level ${nextLevelToStart}`;
+                        speechToSay = [
+                            { text: 'Výborně! Postupuješ dál!', lang: 'cs' },
+                            { text: 'Wonderful! Moving to the next level!', lang: 'en' }
+                        ];
+                    } else {
+                        titleEl.textContent = 'Wonderful!';
+                        subEl.textContent = `Moving to Level ${nextLevelToStart}!`;
+                        actionBtn.textContent = `Continue to Level ${nextLevelToStart}`;
+                        speechToSay = [{ text: 'Wonderful! Moving to the next level!', lang: 'en' }];
+                    }
+                } else {
+                    // Completed final Level 8!
+                    nextLevelToStart = 8;
+                    titleEl.textContent = 'Amazing Champion!';
+                    subEl.textContent = 'You mastered all 8 levels!';
+                    actionBtn.textContent = 'Play Level 8 Again';
+                    speechToSay = [{ text: 'Wonderful! You mastered all levels!', lang: 'en' }];
+                }
+            }
+
+            actionBtn.onclick = () => {
+                sfx.unlock();
+                startLevel(nextLevelToStart);
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            speakSegments(speechToSay);
+        }
+
+        // =========================================================================
+        // 10. PARENT SETTINGS MODAL & EVENT LISTENERS
+        // =========================================================================
+        function populateVoiceDropdowns() {
+            const csSelect = document.getElementById('cs-voice-select');
+            const enSelect = document.getElementById('en-voice-select');
+
+            const csVoices = availableVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('cs'));
+            const enVoices = availableVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+
+            csSelect.innerHTML = `<option value="">Automatický (preferovat ženský)</option>` +
+                csVoices.map(v => `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>`).join('');
+
+            enSelect.innerHTML = `<option value="">Automatický (preferovat ženský)</option>` +
+                enVoices.map(v => `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>`).join('');
+
+            csSelect.value = state.preferredCsVoiceURI;
+            enSelect.value = state.preferredEnVoiceURI;
+        }
+
+        function renderParentModal() {
+            populateVoiceDropdowns();
+
+            // Render 8 level cards
+            const levelGrid = document.getElementById('level-select-grid');
+            levelGrid.innerHTML = '';
+            Object.values(LEVEL_DEFINITIONS).forEach(lvl => {
+                const isActive = lvl.id === state.currentLevel;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `text-left p-3 rounded-xl border-2 transition-colors cursor-pointer ${
+                    isActive
+                        ? 'border-[#242428] bg-[#242428] text-[#FDFBF7]'
+                        : 'border-[#E6E0D6] bg-[#F6F3EC] text-[#242428] hover:border-[#7A756C]'
+                }`;
+                btn.innerHTML = `
+                    <div class="text-xs font-extrabold uppercase tracking-wider">${lvl.title}</div>
+                    <div class="text-[11px] opacity-85 leading-snug mt-0.5">${lvl.desc}</div>
+                `;
+                btn.onclick = () => {
+                    state.unlockedLevel = Math.max(state.unlockedLevel, lvl.id);
+                    closeSettingsModal();
+                    startLevel(lvl.id);
+                };
+                levelGrid.appendChild(btn);
+            });
+
+            updateRangeButtonsUI();
+        }
+
+        function updateRangeButtonsUI() {
+            const btn6 = document.getElementById('range-6-btn');
+            const btn9 = document.getElementById('range-9-btn');
+            if (state.maxNumber === 6) {
+                btn6.className = 'py-2.5 px-3 rounded-xl border-2 border-[#242428] bg-[#242428] text-[#FDFBF7] text-sm font-bold cursor-pointer';
+                btn9.className = 'py-2.5 px-3 rounded-xl border-2 border-[#E6E0D6] bg-[#F6F3EC] text-[#242428] text-sm font-bold cursor-pointer';
+            } else {
+                btn9.className = 'py-2.5 px-3 rounded-xl border-2 border-[#242428] bg-[#242428] text-[#FDFBF7] text-sm font-bold cursor-pointer';
+                btn6.className = 'py-2.5 px-3 rounded-xl border-2 border-[#E6E0D6] bg-[#F6F3EC] text-[#242428] text-sm font-bold cursor-pointer';
+            }
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+            document.getElementById('settings-modal').classList.remove('flex');
+        }
+
+        // Prevent accidental tablet context menu or multi-touch zoom
+        window.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('gesturestart', e => e.preventDefault());
+
+        // Start Game Button (Unlocks Web Audio + SpeechSynthesis on iPad/Android)
+        document.getElementById('start-btn').addEventListener('click', () => {
+            sfx.unlock();
+            refreshVoices();
+            document.getElementById('start-screen').classList.add('hidden');
+            startLevel(state.currentLevel);
         });
 
-        // Inicializace při spuštění
-        updateUI();
+        // Replay Current Voice Instruction Button
+        document.getElementById('replay-btn').addEventListener('click', () => {
+            sfx.unlock();
+            if (session.currentQuestion && !session.roundLocked) {
+                speakSegments(session.currentQuestion.prompt.segments);
+            }
+        });
+
+        // Parent Settings Open / Close / Controls
+        document.getElementById('settings-btn').addEventListener('click', () => {
+            sfx.unlock();
+            renderParentModal();
+            const m = document.getElementById('settings-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        });
+
+        document.getElementById('close-settings-btn').addEventListener('click', closeSettingsModal);
+
+        document.getElementById('range-6-btn').addEventListener('click', () => {
+            state.maxNumber = 6;
+            saveState();
+            updateRangeButtonsUI();
+        });
+
+        document.getElementById('range-9-btn').addEventListener('click', () => {
+            state.maxNumber = 9;
+            saveState();
+            updateRangeButtonsUI();
+        });
+
+        document.getElementById('cs-voice-select').addEventListener('change', (e) => {
+            state.preferredCsVoiceURI = e.target.value;
+            saveState();
+        });
+
+        document.getElementById('en-voice-select').addEventListener('change', (e) => {
+            state.preferredEnVoiceURI = e.target.value;
+            saveState();
+        });
+
+        document.getElementById('test-voice-btn').addEventListener('click', () => {
+            sfx.unlock();
+            speakSegments([
+                { text: 'Ahoj! Najdi modrou kočku.', lang: 'cs' },
+                { text: 'Hello! Find a blue cat.', lang: 'en' }
+            ]);
+        });
+
+        document.getElementById('save-settings-btn').addEventListener('click', () => {
+            closeSettingsModal();
+            startLevel(state.currentLevel);
+        });
     </script>
 </body>
 </html>
